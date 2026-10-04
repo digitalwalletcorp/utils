@@ -464,63 +464,6 @@ describe('@/number-util.ts', () => {
     });
   });
 
-  describe('bitArray', () => {
-    it('candidatesなし_01', () => {
-      const result = NumberUtil.bitArray(7);
-      expect(result).toEqual([1, 2, 4]);
-    });
-    it('candidatesなし_02', () => {
-      const result = NumberUtil.bitArray(86);
-      expect(result).toEqual([2, 4, 16, 64]);
-    });
-    it('candidatesなし_03', () => {
-      const result = NumberUtil.bitArray(100);
-      expect(result).toEqual([4, 32, 64]);
-    });
-    it('candidatesあり_01', () => {
-      const result = NumberUtil.bitArray(7, [1, 4, 8]);
-      expect(result).toEqual([1, 4]);
-    });
-    it('candidatesあり_02', () => {
-      const result = NumberUtil.bitArray(86, [2, 4, 80]);
-      expect(result).toEqual([2, 4, 80]);
-    });
-    it('candidatesあり_03', () => {
-      const result = NumberUtil.bitArray(100, [1, 2, 4, 8, 16, 64]);
-      expect(result).toEqual([4, 64]);
-    });
-    it('candidates(string)あり_04', () => {
-      const candidates = ['4', '8', '1', '2', '16', '64'];
-      const result = NumberUtil.bitArray(100, candidates);
-      expect(result).toEqual([4, 64]);
-      // candidatesの配列に変更が加えられていないこと
-      expect(candidates).toEqual(['4', '8', '1', '2', '16', '64']);
-    });
-    it('2^32以上', () => {
-      expect(NumberUtil.bitArray(2 ** 32)).toEqual([2 ** 32]);
-      expect(NumberUtil.bitArray(2 ** 32 + 5)).toEqual([1, 4, 2 ** 32]);
-      expect(NumberUtil.bitArray(2 ** 40 + 2, [2, 2 ** 40])).toEqual([2, 2 ** 40]);
-    });
-    it('小数は切り捨て', () => {
-      expect(NumberUtil.bitArray(0.5)).toEqual([]);
-      expect(NumberUtil.bitArray(7.9)).toEqual([1, 2, 4]);
-    });
-    it('0以下・NaN・Infinity', () => {
-      expect(NumberUtil.bitArray(0)).toEqual([]);
-      expect(NumberUtil.bitArray(-7)).toEqual([]);
-      expect(NumberUtil.bitArray(Number.NaN)).toEqual([]);
-      expect(NumberUtil.bitArray(Infinity)).toEqual([]);
-    });
-    it('候補値のビットが一部しか立っていない場合は該当しない', () => {
-      expect(NumberUtil.bitArray(16, [80])).toEqual([]);
-      expect(NumberUtil.bitArray(86, [16, 80])).toEqual([80]);
-    });
-    it('整数でない候補値は無視する', () => {
-      const result = NumberUtil.bitArray(7, ['abc', 1.5, 4]);
-      expect(result).toEqual([4]);
-    });
-  });
-
   describe('formatBytes', () => {
 
     let formatBytes = NumberUtil.formatBytes;

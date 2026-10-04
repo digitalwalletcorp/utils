@@ -243,7 +243,6 @@ function calcAsBig(initialValue: NumberSource | null | undefined, operationItems
  * 146 * 2 = 292
  * 292 / 3 = 97.33333333
  *
- * 数学的な感覚だと 123 + 123 - ((100 * 2) / 3) = 229.33333333 となるが、この関数はそのような計算を行わない
  * null等の扱いは add / sub / times / div と同じ
  * 戻り値はnumberのため、Number.MAX_SAFE_INTEGERを超える結果は精度が落ちる
  *
@@ -345,7 +344,7 @@ export function div(value1: NumberSource | null | undefined, ...value2: (NumberS
  *
  * @param {NumberSource | null | undefined} value
  * @param {number} scale
- * @param {RoundingMode} roundingMode
+ * @param {RoundingMode} [roundingMode] デフォルトは 1: 四捨五入
  *   0 切り捨て
  *   1 四捨五入
  *   2 ISO丸め
@@ -356,18 +355,19 @@ export function div(value1: NumberSource | null | undefined, ...value2: (NumberS
 export function round(
   value: NumberSource | null | undefined,
   scale: number,
-  roundingMode: RoundingMode
+  roundingMode?: RoundingMode
 ): number | null {
   if (value == null) {
     return null;
   }
+  const rm = roundingMode ?? ROUNDING_MODE.roundHalfUp;
   switch (typeof value) {
     case 'number':
       if (!Number.isFinite(value)) {
         // Big.jsはNaN/Infinityを扱えないため
         return value;
       }
-      return Big(value).round(scale, roundingMode).toNumber();
+      return Big(value).round(scale, rm).toNumber();
     case 'string': {
       const trimmed = value.trim();
       if (trimmed === '') {
@@ -375,14 +375,14 @@ export function round(
         return null;
       }
       try {
-        return Big(trimmed).round(scale, roundingMode).toNumber();
+        return Big(trimmed).round(scale, rm).toNumber();
       } catch (error) {
         // 数値として解釈できない文字列([big.js] Invalid number)
         return Number.NaN;
       }
     }
     default:
-      return toBig(value).round(scale, roundingMode).toNumber();
+      return toBig(value).round(scale, rm).toNumber();
   }
 }
 
@@ -416,60 +416,6 @@ export function toString(
   } catch (error) {
     return String(value);
   }
-}
-
-/**
- * 数値型をビットの配列に変換する
- * 例)
- * 7 => [1, 2, 4]
- *
- * 第二引数に候補値の配列を渡した場合、対象リストの中から該当するもののうち、値の大きなものから抽出して配列で返す
- * 例)
- * 86, [2, 4, 80] => [2, 4, 80]
- * この例で第二引数を渡さない場合は 86 => [2, 4, 16, 64] になる
- * 候補値はそのビットがすべて立っている場合のみ該当とする(16, [80] => [])
- * いずれの候補値にも分類できないビットは無視される
- * 小数は切り捨て、0以下は空配列を返す
- *
- * @param {number} a
- * @param {(number | string)[]} [candidates]
- * @returns {number[]}
- */
-export function bitArray(a: number, candidates?: (number | string)[]): number[] {
-  const array: number[] = [];
-  const integer = Math.trunc(a);
-  if (!Number.isFinite(integer) || integer < 1) {
-    return array;
-  }
-  // ビット演算子は値を32bit整数に切り詰めるため、2^32以上で判定が狂い無限ループになる。BigIntで演算する
-  let val = BigInt(integer);
-  if (candidates) {
-    const cloneArray = candidates.map(a => Number(a)).filter(a => Number.isInteger(a) && 0 < a);
-    cloneArray.sort((a: number, b: number) => {
-      return b - a;
-    });
-    for (const clone of cloneArray) {
-      const bits = BigInt(clone);
-      if ((val & bits) === bits) {
-        array.push(clone);
-        val -= bits;
-      }
-    }
-    array.sort((a: number, b: number) => {
-      return a - b;
-    });
-  } else {
-    const zero = BigInt(0);
-    let bit = BigInt(1);
-    while (zero < val) {
-      if ((val & bit) !== zero) {
-        array.push(Number(bit));
-        val -= bit;
-      }
-      bit *= BigInt(2);
-    }
-  }
-  return array;
 }
 
 /**
