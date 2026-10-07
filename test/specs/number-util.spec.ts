@@ -36,6 +36,12 @@ describe('@/number-util.ts', () => {
       const result = NumberUtil.isLongValue('abc');
       expect(result).toBe(false);
     });
+    it('空白のみ', () => {
+      expect(NumberUtil.isLongValue(' ')).toBe(false);
+    });
+    it('前後の空白を許容すること', () => {
+      expect(NumberUtil.isLongValue(' 1 ')).toBe(true);
+    });
     it('最小値指定_01', () => {
       const result = NumberUtil.isLongValue('0', {
         minValue: 0
@@ -326,6 +332,69 @@ describe('@/number-util.ts', () => {
     });
   });
 
+  describe('compareTo', () => {
+    it('小さい場合は-1、等しい場合は0、大きい場合は1を返すこと', () => {
+      expect(NumberUtil.compareTo(1, 2)).toBe(-1);
+      expect(NumberUtil.compareTo(2, 2)).toBe(0);
+      expect(NumberUtil.compareTo(3, 2)).toBe(1);
+    });
+    it('文字列・数値・bigintを混在して比較できること', () => {
+      expect(NumberUtil.compareTo('1.10', 1.1)).toBe(0);
+      expect(NumberUtil.compareTo(9007199254740993n, '9007199254740992')).toBe(1);
+      expect(NumberUtil.compareTo('0.1', 0.2)).toBe(-1);
+    });
+    it('浮動小数の誤差に影響されないこと', () => {
+      expect(NumberUtil.compareTo(NumberUtil.add(0.1, 0.2), 0.3)).toBe(0);
+      expect(NumberUtil.compareTo('0.30000000000000004', 0.3)).toBe(1);
+    });
+    it('null/undefined/空文字/NaNは0とみなすこと', () => {
+      expect(NumberUtil.compareTo(null, 0)).toBe(0);
+      expect(NumberUtil.compareTo(undefined, 1)).toBe(-1);
+      expect(NumberUtil.compareTo('', -1)).toBe(1);
+      expect(NumberUtil.compareTo(Number.NaN, '')).toBe(0);
+    });
+    it('数値として解釈できない値はTypeErrorになること', () => {
+      expect(() => NumberUtil.compareTo('abc', 1)).toThrow(TypeError);
+      expect(() => NumberUtil.compareTo(1, Number.POSITIVE_INFINITY)).toThrow(TypeError);
+    });
+    it('sortの比較関数として使えること', () => {
+      const sorted = ['10', 2, '1.5', null, 0.25].sort(NumberUtil.compareTo);
+      expect(sorted).toEqual([null, 0.25, '1.5', 2, '10']);
+    });
+  });
+
+  describe('eq/lt/lte/gt/gte', () => {
+    it('eq', () => {
+      expect(NumberUtil.eq(1, '1.0')).toBe(true);
+      expect(NumberUtil.eq(1, 2)).toBe(false);
+      expect(NumberUtil.eq(null, 0)).toBe(true);
+    });
+    it('lt', () => {
+      expect(NumberUtil.lt(1, 2)).toBe(true);
+      expect(NumberUtil.lt(2, 2)).toBe(false);
+      expect(NumberUtil.lt(3, 2)).toBe(false);
+    });
+    it('lte', () => {
+      expect(NumberUtil.lte(1, 2)).toBe(true);
+      expect(NumberUtil.lte(2, 2)).toBe(true);
+      expect(NumberUtil.lte(3, 2)).toBe(false);
+    });
+    it('gt', () => {
+      expect(NumberUtil.gt(1, 2)).toBe(false);
+      expect(NumberUtil.gt(2, 2)).toBe(false);
+      expect(NumberUtil.gt(3, 2)).toBe(true);
+    });
+    it('gte', () => {
+      expect(NumberUtil.gte(1, 2)).toBe(false);
+      expect(NumberUtil.gte(2, 2)).toBe(true);
+      expect(NumberUtil.gte(3, 2)).toBe(true);
+    });
+    it('数値として解釈できない値はTypeErrorになること', () => {
+      expect(() => NumberUtil.eq('abc', 1)).toThrow(TypeError);
+      expect(() => NumberUtil.gte(1, 'abc')).toThrow(TypeError);
+    });
+  });
+
   describe('round', () => {
     it('ゼロ', () => {
       const result = NumberUtil.round(0, 2, 1);
@@ -429,6 +498,15 @@ describe('@/number-util.ts', () => {
     it('NaN', () => {
       const result = NumberUtil.toString(Number.NaN, { scale: 2, roundingMode: 1 });
       expect(result).toBe('NaN');
+    });
+    it('丸めた結果が0になる場合は符号を付けないこと', () => {
+      expect(NumberUtil.toString('-0.001', { scale: 2 })).toBe('0.00');
+    });
+    it('前後の空白を許容すること', () => {
+      expect(NumberUtil.toString(' 1.5 ')).toBe('1.5');
+    });
+    it('空白のみの文字列はそのまま返すこと', () => {
+      expect(NumberUtil.toString(' ')).toBe(' ');
     });
     it('切り捨て_01', () => {
       const result = NumberUtil.toString(0.4456535, { scale: 4, roundingMode: 0 });
@@ -553,6 +631,10 @@ describe('@/number-util.ts', () => {
 
       it('NaN の場合は ["NaN", ""] を返すこと', () => {
         expect(formatBytes(NaN)).toEqual(['NaN', '']);
+      });
+
+      it('前後の空白を許容すること', () => {
+        expect(formatBytes(' 1536 ')).toEqual(['1.5', 'KB']);
       });
 
       it('数値化できない文字列の場合は元の文字列と空単位を返すこと', () => {

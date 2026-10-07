@@ -1,9 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import * as Index from '@/index';
 
-const { CryptoUtil, DateUtil, FileUtil, HtmlUtil, JsonUtil, NumberUtil, ObjectUtil, StringUtil } = Index;
+const { CryptoUtil, DateUtil, Decimal, FileUtil, HtmlUtil, JsonUtil, NumberUtil, ObjectUtil, StringUtil } = Index;
 
 describe('@/index.ts', () => {
+  it('Decimalとして公開されていること', () => {
+    expect(new Decimal(0.1).add(0.2).toString()).toBe('0.3');
+    expect(Decimal.ROUNDING_MODE).toBe(NumberUtil.ROUNDING_MODE);
+  });
   it('NumberUtilとして公開されていること', () => {
     expect(NumberUtil.formatComma(1234)).toBe('1,234');
     expect(NumberUtil.ROUNDING_MODE).toEqual({

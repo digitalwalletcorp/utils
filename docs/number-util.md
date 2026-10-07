@@ -10,6 +10,11 @@ NumberUtil.formatComma(1234.5, 2);          // '1,234.50'
 NumberUtil.calc(1, [{ operator: 'div', value: 3 }], { scale: 4 }); // 0.3333
 ```
 
+> **💡 Arithmetic Options & Precision Notes**
+> * Some arithmetic operations overlap between `Decimal` and `NumberUtil`, but `NumberUtil` has the advantage of being statically callable (e.g., usable directly within template files).
+> * Use `Decimal` or `calc` for chained calculations. Avoid nesting `NumberUtil` functions for high-precision calculations, as intermediate values revert to standard JavaScript `number` types.
+> * `Decimal` is required when calculation results exceed safe number limits (e.g., `Number.MAX_SAFE_INTEGER`) or when values need to be handled purely as strings.
+
 ##### 📝 Types
 
 | Type | Definition | Description |
@@ -40,6 +45,31 @@ NumberUtil.add(100, null, '50');   // 150
 NumberUtil.sub(0.3, 0.1);          // 0.2
 NumberUtil.times(1.1, 3);          // 3.3
 NumberUtil.div(1, 3);              // 0.3333333333333333
+```
+
+**`compareTo(value1, value2)`**
+
+Compares two values numerically and returns `-1`, `0` or `1`.
+Empty values (`null`, `undefined`, `''`, `NaN`) are compared as `0`.
+Values that cannot be interpreted as numbers throw a `TypeError`.
+
+```ts
+NumberUtil.compareTo(1, 2);                            // -1
+NumberUtil.compareTo('1.10', 1.1);                     // 0
+NumberUtil.compareTo(NumberUtil.add(0.1, 0.2), 0.3);   // 0
+```
+
+**`eq(value1, value2)` / `lt(value1, value2)` / `lte(value1, value2)` / `gt(value1, value2)` / `gte(value1, value2)`**
+
+Comparison shorthands for equal, less than, less than or equal, greater than, and greater than or equal.
+Empty values are compared as `0`, the same as `compareTo`.
+
+```ts
+NumberUtil.eq('1.0', 1);     // true
+NumberUtil.lt(1, 2);         // true
+NumberUtil.lte(2, 2);        // true
+NumberUtil.gt(3, 2);         // true
+NumberUtil.gte(null, 0);     // true
 ```
 
 **`calc(initialValue, operationItems, options?)`**
