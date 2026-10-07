@@ -36,8 +36,12 @@ NumberUtil.formatComma(1234567.891, 2); // '1,234,567.89'
 | Utility | Description |
 | ------- | ----------- |
 | [`CryptoUtil`](https://github.com/digitalwalletcorp/utils/blob/main/docs/crypto-util.md) | Cryptographic and token generation helpers. |
+| [`DateUtil`](https://github.com/digitalwalletcorp/utils/blob/main/docs/date-util.md) | Date and time parsing, formatting and comparison with explicit time zones. |
+| [`FileUtil`](https://github.com/digitalwalletcorp/utils/blob/main/docs/file-util.md) | Conversion between base64, DataURL and binary, and file type detection. |
 | [`HtmlUtil`](https://github.com/digitalwalletcorp/utils/blob/main/docs/html-util.md) | HTML content transformation and sanitization. |
+| [`JsonUtil`](https://github.com/digitalwalletcorp/utils/blob/main/docs/json-util.md) | JSON parsing and serialization that keeps large integers intact. |
 | [`NumberUtil`](https://github.com/digitalwalletcorp/utils/blob/main/docs/number-util.md) | Precision-safe numeric calculations and formatting. |
+| [`ObjectUtil`](https://github.com/digitalwalletcorp/utils/blob/main/docs/object-util.md) | Deep cloning, merging and inspection of objects. |
 | [`StringUtil`](https://github.com/digitalwalletcorp/utils/blob/main/docs/string-util.md) | General string manipulation and processing. |
 
 #### 📜 License

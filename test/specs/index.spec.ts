@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as Index from '@/index';
 
-const { CryptoUtil, HtmlUtil, NumberUtil, StringUtil } = Index;
+const { CryptoUtil, DateUtil, FileUtil, HtmlUtil, JsonUtil, NumberUtil, ObjectUtil, StringUtil } = Index;
 
 describe('@/index.ts', () => {
   it('NumberUtilとして公開されていること', () => {
@@ -25,5 +25,29 @@ describe('@/index.ts', () => {
   });
   it('HtmlUtilの内部の関数を公開していないこと', () => {
     expect(Object.keys(HtmlUtil).sort()).toEqual(['diffForWeb', 'formatStringForWeb', 'highlightWord']);
+  });
+  it('JsonUtilとして公開され、内部の定数を公開していないこと', () => {
+    expect(JsonUtil.parse('{"a":1}')).toEqual({ a: 1 });
+    expect(Object.keys(JsonUtil).sort()).toEqual(['formatJsonString', 'isJsonString', 'parse', 'stringify']);
+  });
+  it('DateUtilとして公開され、内部の関数を公開していないこと', () => {
+    expect(DateUtil.formatDate('2026-01-02T03:04:05Z', { outputFormat: 'yyyy-MM-dd' })).toBe('2026-01-02');
+    expect(Object.keys(DateUtil).sort()).toEqual([
+      'applyTimezoneAbbr', 'convertExcelDateSerialToUnixTimeSerial', 'convertTimeUnit', 'currentDate', 'currentDateTime', 'currentTimestamp', 'diff',
+      'formatDate', 'getTimezoneAbbr', 'isAfter', 'isBefore', 'isPastDate', 'isPastDateTime', 'isSame', 'isSameOrAfter', 'isSameOrBefore', 'isValid', 'parseDate'
+    ]);
+  });
+  it('FileUtilとして公開され、内部の関数を公開していないこと', () => {
+    expect(FileUtil.createDataURL('abc', 'image/png')).toBe('data:image/png;base64,abc');
+    expect(Object.keys(FileUtil).sort()).toEqual([
+      'analyzeFileType', 'arrayBufferToBase64', 'arrayBufferToDataURL', 'base64ToArrayBuffer', 'base64ToDataURL', 'calcSize', 'convertUTF16withBOM',
+      'createDataURL', 'dataURLToArrayBuffer', 'dataURLToBase64', 'parseDataURL', 'readAsArrayBuffer', 'readAsDataURL', 'sanitizeFileName'
+    ]);
+  });
+  it('ObjectUtilとして公開され、内部の関数を公開していないこと', () => {
+    expect(ObjectUtil.getValue({ a: { b: 1 } }, 'a.b')).toBe(1);
+    expect(Object.keys(ObjectUtil).sort()).toEqual([
+      'appendObjectHierarchy', 'cloneMerge', 'cloneObject', 'cloneTransfer', 'create', 'distinct', 'getValue', 'hashCode', 'merge', 'toString', 'transfer'
+    ]);
   });
 });
