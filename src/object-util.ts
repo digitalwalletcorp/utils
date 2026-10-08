@@ -445,7 +445,7 @@ export function hashCode(value: any): number {
  * 配列から重複する要素を除いた新しい配列を返す
  * ・null / undefined の要素は除く
  * ・オブジェクトはJSON化した文字列で比較する。プロパティの順序は区別せず、配列の順序は区別する(hashCode と同じ文字列表現)
- * ・'1' と 1 のように文字列にすると同じになる値は同じとみなし、先に現れた要素を残す
+ * ・プリミティブは型も区別する。'1' と 1 は別の要素として残る
  *
  * @example
  *   distinct([1, 3, 3, 2, 1]);                                             // [1, 3, 2]
@@ -471,7 +471,8 @@ export function distinct<T>(array: T[], options?: {
     if (target == null) {
       continue;
     }
-    const key = toStableString(target);
+    // 文字列表現が同じになる '1' と 1 を区別するため、プリミティブは型を付けてキーにする
+    const key = typeof target === 'object' ? toStableString(target) : `${typeof target}:${String(target)}`;
     if (!keys.has(key)) {
       keys.add(key);
       result.push(value);

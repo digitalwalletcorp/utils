@@ -96,23 +96,21 @@ FileUtil.arrayBufferToBase64(Buffer.from('ABC'));                          // 'Q
 
 **`calcSize(data)`**
 
-Returns the number of bytes represented by base64 data or a DataURL. Returns `-1` for an empty string.
+Returns the number of bytes represented by base64 data or a DataURL. An empty string is `0` bytes.
 
 ```ts
 FileUtil.calcSize('QUJD');                        // 3
 FileUtil.calcSize('data:text/plain;base64,QUJD'); // 3
-FileUtil.calcSize('');                            // -1
+FileUtil.calcSize('');                            // 0
 ```
 
 **`convertUTF16withBOM(data)`**
 
-Returns a `Blob` of type `text/csv;charset=utf-16;` with a UTF-16LE byte order mark, for CSV files opened in spreadsheet applications.
-A string is encoded as UTF-16LE. Binary data is assumed to be UTF-16LE already and only receives the byte order mark.
+Returns a UTF-16LE CSV `Blob` with a Byte Order Mark (`BOM`) to prevent character encoding issues when opening CSV files in Microsoft Excel with Mac OS.
 
 ```ts
 const blob = FileUtil.convertUTF16withBOM('id,name\n1,Taro');
 blob.type; // 'text/csv;charset=utf-16;'
-new Uint8Array(await blob.arrayBuffer()).slice(0, 4); // Uint8Array [0xFF, 0xFE, 0x69, 0x00]
 ```
 
 **`sanitizeFileName(name)`**

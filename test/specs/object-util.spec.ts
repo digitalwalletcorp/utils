@@ -434,9 +434,9 @@ describe('@/object-util.ts', () => {
       const array = [3, 2, null, undefined, 2, null, 1, 4, undefined];
       expect(ObjectUtil.distinct(array, { exclude: a => a === 2 || a === 4 })).toEqual([3, 1]);
     });
-    it('文字列にすると同じになる値は先に現れたものを残すこと', () => {
-      expect(ObjectUtil.distinct([1, '1', 2, '2'])).toEqual([1, 2]);
-      expect(ObjectUtil.distinct(['1', 1])).toEqual(['1']);
+    it('型が違う値は別の要素として残すこと', () => {
+      expect(ObjectUtil.distinct([1, '1', 2, '2', 1, '1'])).toEqual([1, '1', 2, '2']);
+      expect(ObjectUtil.distinct([true, 'true', 1n, 1])).toEqual([true, 'true', 1n, 1]);
     });
     it('distinctで判定用の値を指定できること', () => {
       const array = [

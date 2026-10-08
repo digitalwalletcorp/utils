@@ -49,6 +49,9 @@ describe('@/file-util.ts', () => {
       expect(FileUtil.parseDataURL(base64)).toEqual([base64, 'image/gif']);
       expect(FileUtil.parseDataURL(toBase64(TEXT))).toEqual([toBase64(TEXT), 'application/octet-stream']);
     });
+    it('空文字は空のbase64データとして扱うこと', () => {
+      expect(FileUtil.parseDataURL('')).toEqual(['', 'application/octet-stream']);
+    });
   });
 
   describe('readAsDataURL', () => {
@@ -120,8 +123,9 @@ describe('@/file-util.ts', () => {
       expect(FileUtil.calcSize(toBase64(PNG))).toBe(PNG.length);
       expect(FileUtil.calcSize(`data:image/png;base64,${toBase64(PNG)}`)).toBe(PNG.length);
     });
-    it('空の場合は-1を返すこと', () => {
-      expect(FileUtil.calcSize('')).toBe(-1);
+    it('空の場合は0を返すこと', () => {
+      expect(FileUtil.calcSize('')).toBe(0);
+      expect(FileUtil.calcSize('data:text/plain;base64,')).toBe(0);
     });
   });
 

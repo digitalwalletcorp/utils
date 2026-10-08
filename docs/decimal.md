@@ -10,9 +10,10 @@ new Decimal('19.99').times(3).toFixed(2);          // '59.97'
 new Decimal(1).div(3).times(3).round(4).toNumber(); // 1
 ```
 
-Every method returns a new `Decimal` and never changes the original, so intermediate results can be kept in variables and reused.
-Use `Decimal` when a calculation has several steps and the intermediate values must keep their precision.
-For a single operation that should return a `number`, use `NumberUtil`.
+> 💡 **Choosing Between Decimal and NumberUtil**
+> * Use `Decimal` when precision is critical, during multi-step or chained calculations, or when handling values that exceed safe JavaScript limits (`Number.MAX_SAFE_INTEGER`).
+> * `Decimal` maintains precision throughout every step without intermediate rounding errors. In contrast, `NumberUtil` returns standard `number` types at each step, so nesting `NumberUtil` functions can lead to cumulative floating-point errors.
+> * For simple, single-step operations where an instance is unnecessary and a standard `number` result is sufficient, `NumberUtil` can be used instead.
 
 ##### 📝 Types
 
@@ -58,16 +59,28 @@ Returns the result of the operation as a new `Decimal`.
 * `div` keeps 20 decimal places, rounding the next digit half up.
 
 ```ts
+// add
 new Decimal(0.1).add(0.2).toString();      // '0.3'
+new Decimal(100).add(null).toString();     // '100' (null is treated as 0)
+
+// sub
 new Decimal(0.3).sub(0.1).toString();      // '0.2'
+new Decimal(100).sub(null).toString();     // '100' (null is treated as 0)
+
+// times
 new Decimal(1.1).times(3).toString();      // '3.3'
+new Decimal(100).times(null).toString();   // '0' (null is treated as 0)
+
+// div
 new Decimal(1).div(3).toString();          // '0.33333333333333333333'
-new Decimal(2).div(3).toString();          // '0.66666666666666666667'
-new Decimal(100).add(null).toString();     // '100'
-new Decimal(100).times(null).toString();   // '0'
-new Decimal(100).div(null).toString();     // '100'
+new Decimal(2).div(3).toString();          // '0.66666666666666666667' (rounds 21st digit half-up)
+new Decimal(100).div(null).toString();     // '100' (null is treated as 1)
 new Decimal(100).div(0);                   // throws RangeError
 ```
+
+> **💡 Tips**
+> **Fallback of times:** If you want to retain the original value when a multiplier is missing (e.g., applying an optional discount rate), pass a fallback explicitly: `price.times(discountRate ?? 1)`.
+> **Precision of div:** `div` maintains up to 20 decimal places, rounding the 21st digit using `roundHalfUp`.
 
 **`round(scale?, roundingMode?)`**
 

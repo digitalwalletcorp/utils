@@ -15,7 +15,6 @@ ObjectUtil.toString({ a: 'x', b: [1] });                         // '{\n  "a": "
 
 | Type | Definition | Description |
 | ---- | ---------- | ----------- |
-| `Constructor<T>` | `new (...args: any[]) => T` | A class constructor for `create`. |
 | `MergeOptions` | `{ arrays?: 'replace' \| 'concat' \| 'indexMerge'; }` | Options for the merge functions. |
 
 ##### 📚 API Reference
@@ -23,13 +22,16 @@ ObjectUtil.toString({ a: 'x', b: [1] });                         // '{\n  "a": "
 **`create(creator, ...args)`**
 
 Creates an instance of a class with the given constructor arguments.
+Useful when the class to instantiate is chosen at runtime, for example from a lookup table.
 
 ```ts
-class Point {
-  constructor(public x: number, public y: number) {}
-}
+class Circle { constructor(public radius: number) {} }
+class Square { constructor(public side: number) {} }
 
-ObjectUtil.create(Point, 1, 2); // Point { x: 1, y: 2 }
+const shapes = { circle: Circle, square: Square };
+const type: keyof typeof shapes = 'circle';
+
+ObjectUtil.create(shapes[type], 2); // Circle { radius: 2 }
 ```
 
 **`appendObjectHierarchy(obj, ...keys, value)`**
@@ -61,21 +63,23 @@ ObjectUtil.getValue(null, 'a');          // undefined
 **`cloneObject(value)`**
 
 Returns a deep copy of a value.
-Primitives and functions are returned as is. `Date`, `RegExp`, `Map`, `Set`, arrays, `ArrayBuffer` and typed arrays are copied.
-Plain objects and class instances are copied with their prototype and own enumerable properties. DOM nodes are copied with `cloneNode(true)`.
-`WeakMap`, `WeakSet`, `Promise` and `Error` are returned as is.
-Circular references and objects referenced from several places are preserved in the copy.
+
+* **Supported types:** Copies plain objects, arrays, `Date`, `RegExp`, `Map`, `Set`, `ArrayBuffer`, typed arrays, and class instances (preserving prototypes).
+* **Uncopiable types:** Primitives, functions, `Error`, `Promise`, `WeakMap`, and `WeakSet` are returned by reference.
+* **Circular references:** Preserved correctly in the cloned result.
 
 ```ts
 const original = { date: new Date(0), list: [{ v: 1 }] };
-const copy = ObjectUtil.cloneObject(original);
+const clone = ObjectUtil.cloneObject(original);
 
-copy.list[0] === original.list[0]; // false
-copy.date.getTime();               // 0
+clone.list[0] === original.list[0]; // false
+clone.date.getTime();               // 0
 
 const node = { name: 'root', self: null };
 node.self = node;
-ObjectUtil.cloneObject(node).self === node; // false (the copy points to itself)
+const clone = ObjectUtil.cloneObject(node);
+console.log(clone === node);       // false
+console.log(clone.self === clone); // true
 ```
 
 **`merge(original, source, options?)` / `cloneMerge(original, source, options?)`**
@@ -146,23 +150,42 @@ Converts any value to a readable string without altering its content.
 | `Set` | JSON of its elements as an array |
 | other objects and arrays | JSON indented with two spaces; circular references become `"[Circular]"` |
 
+> ⚠️ **Note:**
+> `Error` formatted as 'ErrorName: message' without the stack trace. This keeps the output concise when errors are nested inside complex objects.
+
 The conversions for `Error`, functions, `Map`, `Set` and `bigint` also apply to values nested inside objects.
 
 ```ts
-ObjectUtil.toString('a\nb');                  // 'a\nb'
-ObjectUtil.toString(123n);                    // '123'
-ObjectUtil.toString(new Error('failed'));     // 'Error: failed'
-ObjectUtil.toString(new Date(0));             // '1970-01-01T00:00:00.000Z'
-ObjectUtil.toString(new Map([['a', 1]]));     // '{\n  "a": 1\n}'
-ObjectUtil.toString({ err: new Error('x'), fn: function named() {} });
-// '{\n  "err": "Error: x",\n  "fn": "[Function: named]"\n}'
+console.log(ObjectUtil.toString('a\nb'));
+// a
+// b
+
+console.log(ObjectUtil.toString(123n));
+// 123
+
+console.log(ObjectUtil.toString(new Error('failed')));
+// Error: failed
+
+console.log(ObjectUtil.toString(new Date(0)));
+// 1970-01-01T00:00:00.000Z
+
+console.log(ObjectUtil.toString(new Map([['a', 1]])));
+// {
+//   "a": 1
+// }
+
+console.log(ObjectUtil.toString({ err: new Error('x'), fn: function named() {} }));
+// {
+//   "err": "Error: x",
+//   "fn": "[Function: named]"
+// }
 ```
 
 **`distinct(array, options?)`**
 
 Returns a new array without duplicate elements. `null` and `undefined` elements are dropped.
 Objects are compared by content: the order of their properties does not matter, but the order of array elements does.
-Values that become equal as strings (`1` and `'1'`) count as duplicates; the first occurrence is kept.
+Primitive values are compared by type and value, so `1` and `'1'` are different elements. The first occurrence of a duplicate is kept.
 
 | Option | Type | Description |
 | ------ | ---- | ----------- |
@@ -171,7 +194,7 @@ Values that become equal as strings (`1` and `'1'`) count as duplicates; the fir
 
 ```ts
 ObjectUtil.distinct([1, 3, 3, 2, 1]);                            // [1, 3, 2]
-ObjectUtil.distinct([1, '1', null, 2]);                          // [1, 2]
+ObjectUtil.distinct([1, '1', null, 2]);                          // [1, '1', 2]
 ObjectUtil.distinct([{ a: 1, b: 2 }, { b: 2, a: 1 }]);           // [{ a: 1, b: 2 }]
 ObjectUtil.distinct([[1, 2], [2, 1]]);                           // [[1, 2], [2, 1]]
 
@@ -183,7 +206,7 @@ ObjectUtil.distinct(users, { distinct: u => u.id, exclude: u => u.id === 2 }); /
 **`hashCode(value)`**
 
 Returns a 32-bit hash of a value as an integer between `0` and `4294967295`.
-The value is converted to the same string representation that `distinct` uses, so values that `distinct` treats as equal share a hash.
+Objects are converted to the same JSON representation that `distinct` uses, so objects that `distinct` treats as equal share a hash.
 
 ```ts
 ObjectUtil.hashCode('foobar');                                  // 3214735720

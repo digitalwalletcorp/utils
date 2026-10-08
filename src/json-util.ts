@@ -6,13 +6,11 @@ interface JsonReviverContext {
   source?: string;
 }
 
-const BIG_INTEGER_LENGTH = 16;
-
 const INTEGER_LITERAL = /^-?\d+$/;
 
 /**
  * JSON文字列をパースする
- * 表記が16文字以上の整数はnumberに変換すると桁落ちする可能性があるため、JSON上の表記のまま文字列で返す
+ * Number.MIN_SAFE_INTEGER〜Number.MAX_SAFE_INTEGERの範囲外の整数はnumberに変換すると桁落ちするため、JSON上の表記のまま文字列で返す
  * そのため、同じ項目でも値の大きさによってnumberとstringが混在する
  *
  * @param {string} source
@@ -21,8 +19,7 @@ const INTEGER_LITERAL = /^-?\d+$/;
 export function parse<T = any>(source: string): T {
   return JSON.parse(source, (_key: string, value: any, context?: JsonReviverContext) => {
     const literal = context?.source;
-    // json-bigint-nativeの判定条件を踏襲して16文字以上の整数は文字列にする
-    if (typeof value === 'number' && literal && BIG_INTEGER_LENGTH <= literal.length && INTEGER_LITERAL.test(literal)) {
+    if (typeof value === 'number' && !Number.isSafeInteger(value) && literal && INTEGER_LITERAL.test(literal)) {
       return literal;
     }
     return value;
@@ -68,69 +65,191 @@ export function stringify(value: any, replacer?: (this: any, key: string, value:
 }
 
 /**
- * 値を整形したJSON文字列に変換する
- * JSON文字列を値に持つ項目は、その文字列もオブジェクトとして展開して整形する
- * JSON文字列に変換できない値はそのまま返す
+ * formatJsonStringのオプション
+ */
+export interface FormatJsonStringOptions {
+  /** インデントのスペース数。0を指定すると改行・インデントなしの1行にする デフォルト 2 */
+  spaces?: number;
+  /** 改行コード デフォルト '\n' */
+  newline?: string;
+  /** 展開するネストの深さ。ルートを0とし、これを超える深さのオブジェクト・配列は "[Object]" / "[Array]" に置き換える。未指定の場合は制限なし */
+  maxDepth?: number;
+  /** 文字列値1項目あたりの最大文字数。超える部分を切り捨てて末尾に '...' を付ける。未指定の場合は制限なし */
+  maxStringLength?: number;
+  /** trueの場合、オブジェクトのキーをコード単位の昇順に並べる デフォルト false */
+  sort?: boolean;
+}
+
+interface FormatContext {
+  spaces: number;
+  newline: string;
+  maxDepth: number;
+  maxStringLength: number;
+  sort: boolean;
+  /** 処理中の値の祖先。循環参照の判定に使う */
+  ancestors: object[];
+}
+
+const JSON_LIKE_PATTERN = /^(\{|\[)/;
+
+/**
+ * オブジェクトまたは配列を表すJSON文字列をパースする
+ * それ以外の文字列、パースできない文字列はundefinedを返す
  *
- * @param {any} value
- * @param {number} [nestIndex] 整形するときのネストの深さ。再帰呼び出しで使用する
+ * @param {string} value
+ * @returns {object | undefined}
+ */
+function parseJsonLike(value: string): object | undefined {
+  if (!JSON_LIKE_PATTERN.test(value)) {
+    return undefined;
+  }
+  try {
+    const parsed = parse(value);
+    return typeof parsed === 'object' && parsed !== null ? parsed : undefined;
+  } catch (error) {
+    return undefined;
+  }
+}
+
+/**
+ * 文字列をmaxStringLengthに収まるよう切り詰める
+ * サロゲートペアを分断しないようコードポイント単位で数える
+ *
+ * @param {string} value
+ * @param {FormatContext} context
  * @returns {string}
  */
-export function formatJsonString(value: any, nestIndex: number = 0): string {
+function truncate(value: string, context: FormatContext): string {
+  if (value.length <= context.maxStringLength) {
+    return value;
+  }
+  const chars = Array.from(value);
+  return chars.length <= context.maxStringLength ? value : `${chars.slice(0, context.maxStringLength).join('')}...`;
+}
+
+/**
+ * 値をJSON文字列の断片に変換する
+ * JSON.stringifyが出力しない値(undefined・関数・symbol)はundefinedを返す
+ *
+ * @param {any} value
+ * @param {number} depth ルートを0とするネストの深さ
+ * @param {string} key 親オブジェクトでのキー。toJSONに渡す
+ * @param {FormatContext} context
+ * @returns {string | undefined}
+ */
+function formatValue(value: any, depth: number, key: string, context: FormatContext): string | undefined {
+  switch (typeof value) {
+    case 'string': {
+      const parsed = parseJsonLike(value);
+      return parsed === undefined ? JSON.stringify(truncate(value, context)) : formatValue(parsed, depth, key, context);
+    }
+    case 'number':
+    case 'boolean':
+      return JSON.stringify(value);
+    case 'bigint':
+      return JSON.stringify(value.toString());
+    case 'object': {
+      if (value === null) {
+        return 'null';
+      }
+      if (typeof value.toFixed === 'function') {
+        return JSON.stringify(value.toFixed());
+      }
+      if (typeof value.toJSON === 'function') {
+        return formatValue(value.toJSON(key), depth, key, context);
+      }
+      if (context.ancestors.includes(value)) {
+        return '"[Circular]"';
+      }
+      const isArray = Array.isArray(value);
+      if (context.maxDepth < depth) {
+        return isArray ? '"[Array]"' : '"[Object]"';
+      }
+      context.ancestors.push(value);
+      try {
+        return formatContainer(value, isArray, depth, context);
+      } finally {
+        context.ancestors.pop();
+      }
+    }
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * オブジェクトまたは配列の要素を整形して括弧で囲む
+ *
+ * @param {any} value
+ * @param {boolean} isArray
+ * @param {number} depth
+ * @param {FormatContext} context
+ * @returns {string}
+ */
+function formatContainer(value: any, isArray: boolean, depth: number, context: FormatContext): string {
+  const separator = context.spaces === 0 ? ':' : ': ';
+  const entries: string[] = [];
+  if (isArray) {
+    for (let i = 0; i < value.length; i++) {
+      entries.push(formatValue(value[i], depth + 1, String(i), context) ?? 'null');
+    }
+  } else {
+    const keys = Object.keys(value);
+    if (context.sort) {
+      keys.sort();
+    }
+    for (const key of keys) {
+      const formatted = formatValue(value[key], depth + 1, key, context);
+      if (formatted !== undefined) {
+        entries.push(`${JSON.stringify(key)}${separator}${formatted}`);
+      }
+    }
+  }
+  const [open, close] = isArray ? ['[', ']'] : ['{', '}'];
+  if (entries.length === 0) {
+    return `${open}${close}`;
+  }
+  if (context.spaces === 0) {
+    return `${open}${entries.join(',')}${close}`;
+  }
+  const indent = ' '.repeat(context.spaces * (depth + 1));
+  const closeIndent = ' '.repeat(context.spaces * depth);
+  return `${open}${context.newline}${indent}${entries.join(`,${context.newline}${indent}`)}${context.newline}${closeIndent}${close}`;
+}
+
+/**
+ * 値を整形したJSON文字列に変換する
+ * JSON文字列を値に持つ項目は、その文字列もオブジェクトとして展開して整形する
+ * 循環参照は "[Circular]" に置き換える
+ * オブジェクト・配列・それらを表すJSON文字列以外の値はそのまま返す
+ *
+ * @param {any} value
+ * @param {FormatJsonStringOptions} [options]
+ * @returns {string}
+ * @see FormatJsonStringOptions
+ */
+export function formatJsonString(value: any, options?: FormatJsonStringOptions): string {
   if (value == null) {
     return value;
   }
+  const context: FormatContext = {
+    spaces: options?.spaces ?? 2,
+    newline: options?.newline ?? '\n',
+    maxDepth: options?.maxDepth ?? Number.POSITIVE_INFINITY,
+    maxStringLength: options?.maxStringLength ?? Number.POSITIVE_INFINITY,
+    sort: options?.sort ?? false,
+    ancestors: []
+  };
   switch (typeof value) {
-    case 'string':
-      if (/^(\{|\[)/.test(value)) {
-        try {
-          const obj = parse(value);
-          if (typeof obj === 'object') {
-            return formatJsonString(obj, nestIndex);
-          }
-        } catch (error) {
-          // JSONとしてパースできない文字列はそのまま返す
-        }
-      }
-      break;
-    case 'object': {
-      if (typeof value.toFixed === 'function') {
-        // Number系の値はここに到達した時点で小数点の末尾0は消失しているため復元は不可能
-        // 例) 1000.00000000 のような値でBigNumberに変換された情報は '1000' になる
-        return value.toFixed();
-      }
-      if (typeof value.toJSON === 'function') {
-        // ルート階層以外では、親階層のstringifyにtoJSONの戻り値を出力させるため文字列化せずに返す
-        return 0 < nestIndex ? value : stringify(value);
-      }
-      let formatted: any;
-      if (Array.isArray(value)) {
-        formatted = value.map(a => formatJsonString(a, nestIndex + 1));
-      } else {
-        formatted = {};
-        for (const key of Object.keys(value)) {
-          formatted[key] = formatJsonString(value[key], nestIndex + 1);
-        }
-      }
-      // この階層ではnestIndexは1増えているので、stringifyのインデントにネスト数*2を加算する
-      const str = stringify(formatted, undefined, Math.max(2, (nestIndex + 1) * 2))
-        .replace(/"{/g, '{')
-        .replace(/}"/g, '}')
-        .replace(/"\[/g, '[')
-        .replace(/\]"/g, ']')
-        .replace(/\\n/g, '\n')
-        .replace(/\\"/g, '"');
-      if (0 < nestIndex) {
-        // ルート階層以外では、stringifyされた文字列の最後の'}'や最後の']'に個別にネストの深さに応じたインデントを設定する必要あり
-        const split = str.split('\n');
-        split[split.length - 1] = `${' '.repeat(nestIndex * 2)}${split[split.length - 1]}`;
-        return split.join('\n');
-      }
-      return str;
+    case 'string': {
+      const parsed = parseJsonLike(value);
+      return parsed === undefined ? value : formatValue(parsed, 0, '', context) as string;
     }
+    case 'object':
+      return formatValue(value, 0, '', context) ?? value;
     default:
+      return value;
   }
-  return value;
 }
 
 /**
@@ -141,7 +260,7 @@ export function formatJsonString(value: any, nestIndex: number = 0): string {
  * @returns {boolean}
  */
 export function isJsonString(value: any): boolean {
-  if (!value || typeof value !== 'string' || !/^(\{|\[)/.test(value)) {
+  if (!value || typeof value !== 'string' || !JSON_LIKE_PATTERN.test(value)) {
     return false;
   }
   try {

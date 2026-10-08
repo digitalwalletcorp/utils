@@ -213,12 +213,9 @@ export function arrayBufferToDataURL(data: BinaryInput, mimeType?: string): stri
  * base64 データまたは DataURL が表すデータのバイト数を返す
  *
  * @param {string} data
- * @returns {number} data が空の場合は -1
+ * @returns {number}
  */
 export function calcSize(data: string): number {
-  if (!data) {
-    return -1;
-  }
   return dataURLToArrayBuffer(data).byteLength;
 }
 

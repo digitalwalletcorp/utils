@@ -18,13 +18,13 @@ A JavaScript `number` cannot represent integers beyond 2^53 exactly, so `JSON.pa
 **`parse(source)`**
 
 Parses a JSON string.
-An integer written with 16 or more characters, including a leading minus sign, is returned as a string with its original digits; any other number is returned as a `number`.
+An integer outside the range of `Number.MIN_SAFE_INTEGER` to `Number.MAX_SAFE_INTEGER` is returned as a string with its original digits; any other number is returned as a `number`.
 As a result, the same property can be a `number` or a `string` depending on the magnitude of its value.
 Throws a `SyntaxError` for invalid JSON, like `JSON.parse`.
 
 ```ts
 JsonUtil.parse('{"id":9223372036854775807,"count":3}'); // { id: '9223372036854775807', count: 3 }
-JsonUtil.parse('{"a":999999999999999,"b":1000000000000000}'); // { a: 999999999999999, b: '1000000000000000' }
+JsonUtil.parse('{"a":9007199254740991,"b":9007199254740992}'); // { a: 9007199254740991, b: '9007199254740992' }
 JsonUtil.parse('[1.5, "text", null]');                   // [1.5, 'text', null]
 ```
 
@@ -50,23 +50,68 @@ const shared = { x: 1 };
 JsonUtil.stringify({ a: shared, b: shared }, undefined, undefined, { circular: 'replace' }); // '{"a":{"x":1},"b":{"x":1}}'
 ```
 
-**`formatJsonString(value)`**
+**`formatJsonString(value, options?)`**
 
-Formats a value as indented JSON (two spaces).
-A string that holds a JSON object or array is parsed first, and this also applies to string properties inside the value, so nested JSON stored as text becomes readable.
-Any other string, number, boolean, `null` or `undefined` is returned as is.
+Formats a value as a human-readable JSON string, optimized for **UI display and logging**.
+A string that holds a JSON object or array is recursively parsed and expanded, making nested JSON stored as text easily readable. A circular reference is replaced with `'[Circular]'`.
+
+> ⚠️ **Note:** Because embedded JSON strings are unwrapped, this output is **irreversible (non-round-trippable)** and not intended for exact data reconstruction.
+
+| Option | Type | Description |
+| ------ | ---- | ----------- |
+| `spaces` | `number` | Number of spaces per indentation level. `0` produces a single line. Default: `2`. |
+| `newline` | `string` | Line break string. Default: `'\n'`. |
+| `maxDepth` | `number` | Nesting depth to expand, counting the root as `0`. Objects and arrays deeper than this are replaced with `"[Object]"` or `"[Array]"`. Unlimited if omitted. |
+| `maxStringLength` | `number` | Maximum length of each string value. Longer strings are cut and end with `...`. Unlimited if omitted. |
+| `sort` | `boolean` | Sorts object keys in ascending order. Default: `false`. |
 
 ```ts
+// Formats object structures with 2-space indentation
 JsonUtil.formatJsonString({ a: 1, b: { c: true } });
-// '{\n  "a": 1,\n  "b": {\n    "c": true\n  }\n}'
+/*
+{
+  "a": 1,
+  "b": {
+    "c": true
+  }
+}
+*/
 
-JsonUtil.formatJsonString('{"a":1}');                       // '{\n  "a": 1\n}'
+// Recursively expands embedded JSON strings for log/UI readability
 JsonUtil.formatJsonString({ payload: '{"id":1,"tags":["x"]}' });
-// '{\n  "payload": {\n    "id": 1,\n    "tags": [\n      "x"\n    ]\n  }\n}'
+/*
+{
+  "payload": {
+    "id": 1,
+    "tags": [
+      "x"
+    ]
+  }
+}
+*/
 
-JsonUtil.formatJsonString('plain text');                    // 'plain text'
-JsonUtil.formatJsonString(100);                             // 100
-JsonUtil.formatJsonString(null);                            // null
+JsonUtil.formatJsonString('plain text'); // 'plain text'
+JsonUtil.formatJsonString(100);          // 100
+JsonUtil.formatJsonString(null);         // null
+
+// Options: single-line output with sorted keys and string truncation
+JsonUtil.formatJsonString({ b: 1, a: { d: 'abcdefghij', c: [1] } }, { spaces: 0, sort: true, maxStringLength: 5 });
+// '{"a":{"c":[1],"d":"abcde..."},"b":1}'
+
+// Options: maxDepth limit
+JsonUtil.formatJsonString({ a: { b: { c: 1 } } }, { maxDepth: 1 });
+/*
+{
+  "a": {
+    "b": "[Object]"
+  }
+}
+*/
+
+// Circular Reference
+const node = { name: 'root', children: [] };
+node.children.push(node);
+JsonUtil.formatJsonString(node, { spaces: 0 });             // '{"name":"root","children":["[Circular]"]}'
 ```
 
 **`isJsonString(value)`**

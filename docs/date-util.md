@@ -11,10 +11,10 @@ DateUtil.isBefore('2026-01-01', '2026-01-02');                   // true
 DateUtil.diff('2026-03-01', '2026-01-01', 'months');             // 2
 ```
 
-Every function accepts a `DateInput`: an ISO 8601 string, a string in the format given by `inputFormat`, a `Date`, or a number of milliseconds since the Unix epoch.
-Functions that return a point in time return a `Date`, which has no time zone of its own.
-Time zones are passed as IANA names (`'Asia/Tokyo'`, `'America/New_York'`) and default to `'UTC'` everywhere.
-An unknown time zone name throws a `RangeError`.
+* **Functions:** Provides date parsing, formatting, comparison, and timezone conversions.
+* **Input:** Accepts `DateInput` (ISO 8601 string, formatted string, `Date`, or Unix timestamp in ms).
+* **Timezones:** Uses IANA names (e.g. `'Asia/Tokyo'`), defaulting to `'UTC'`.
+* **Error handling:** Throws a `RangeError` if an unknown timezone name is provided.
 
 ##### 📝 Types
 
@@ -51,7 +51,7 @@ DateUtil.formatDate('2026-01-02T00:05:07.123Z', { outputFormat: `yyyy-MM-dd'T'HH
 **`parseDate(value, options?)`**
 
 Interprets a value as a date and time and returns a `Date`.
-Returns `null` when the value is `null`, `undefined`, `''` or cannot be interpreted.
+Returns `null` when the value is `null`, `undefined`, `''`, or an invalid date (e.g. `'abc'`, `'2026-02-30'`).
 
 | Option | Type | Description |
 | ------ | ---- | ----------- |
@@ -174,13 +174,15 @@ DateUtil.convertExcelDateSerialToUnixTimeSerial(45200, { offset: 9 });  // 16960
 **`convertTimeUnit(value, inputUnit, outputUnit)`**
 
 Converts an amount of time from one `TimeUnit` to another.
-Months and years are converted as fixed lengths: 1 month = 30 days, 1 year = 365 days.
 
 ```ts
 DateUtil.convertTimeUnit(1, 'hours', 'milliseconds'); // 3600000
 DateUtil.convertTimeUnit(90, 'seconds', 'minutes');   // 1.5
 DateUtil.convertTimeUnit(1, 'months', 'days');        // 30
 ```
+
+> **⚠️ Note**
+> Months and years are converted as fixed lengths: 1 month = 30 days, 1 year = 365 days.
 
 **`getTimezoneAbbr(timezone, options?)` / `applyTimezoneAbbr(text, timezone, options?)`**
 

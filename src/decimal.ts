@@ -1,3 +1,8 @@
+/**
+ * このクラス Decimal の役割は、算術演算の実体としての Big を内部に閉じ込め、利用者側に露出させないことにある。
+ * 2026-10-08時点では big.js に依存しているが、将来的に演算演算のライブラリを変更した場合に
+ * 安全・簡単に移行できることを目的としている。
+ */
 import { Big } from 'big.js';
 
 /**
@@ -7,7 +12,6 @@ export type NumberSource = number | string | bigint;
 
 /**
  * 丸めモード
- * 公開APIに内部の算術ライブラリ(big.js)の型を出さないよう、値を直接定義する(big.jsの丸めモードと同じ値)
  */
 export const ROUNDING_MODE = {
   /**
@@ -62,8 +66,9 @@ export class Decimal {
   /** 丸めモード */
   public static readonly ROUNDING_MODE = ROUNDING_MODE;
 
-  // Vueのreactive()で包んだオブジェクトの中に保持されると、メソッドはProxy越しに呼ばれる
-  // ECMAScriptの#privateフィールドはProxy越しのアクセスでTypeErrorになるため、TypeScriptのprivateで保持する
+  /**
+   * 算術演算インスタンス
+   */
   private big: Big;
 
   /**

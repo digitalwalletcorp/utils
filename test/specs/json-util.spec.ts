@@ -4,7 +4,7 @@ import * as JsonUtil from '@/json-util';
 describe('@/json-util.ts', () => {
 
   describe('parse', () => {
-    it('表記が16文字以上の整数は文字列で返すこと', () => {
+    it('安全な整数の範囲を超える整数は文字列で返すこと', () => {
       const result = JsonUtil.parse('{"data":{"JobID":9088689607219075,"Max":9223372036854775807,"Min":-9223372036854775808}}');
       expect(result).toEqual({
         data: {
@@ -14,17 +14,13 @@ describe('@/json-util.ts', () => {
         }
       });
     });
-    it('表記が15文字以下の整数は数値で返すこと', () => {
-      const result = JsonUtil.parse('{"a":999999999999999,"b":-99999999999999,"c":0}');
-      expect(result).toEqual({ a: 999999999999999, b: -99999999999999, c: 0 });
+    it('安全な整数の範囲に収まる整数は数値で返すこと', () => {
+      const result = JsonUtil.parse('{"a":9007199254740991,"b":-9007199254740991,"c":1000000000000000,"d":0}');
+      expect(result).toEqual({ a: 9007199254740991, b: -9007199254740991, c: 1000000000000000, d: 0 });
     });
-    it('マイナス記号を含めた文字数で判定すること', () => {
-      const result = JsonUtil.parse('{"a":-999999999999999,"b":1000000000000000}');
-      expect(result).toEqual({ a: '-999999999999999', b: '1000000000000000' });
-    });
-    it('安全な整数の範囲に収まる16桁の整数も文字列で返すこと', () => {
-      const result = JsonUtil.parse('{"a":9007199254740991}');
-      expect(result).toEqual({ a: '9007199254740991' });
+    it('Number.MAX_SAFE_INTEGER / Number.MIN_SAFE_INTEGER を境界として判定すること', () => {
+      const result = JsonUtil.parse('{"a":9007199254740992,"b":-9007199254740992}');
+      expect(result).toEqual({ a: '9007199254740992', b: '-9007199254740992' });
     });
     it('配列や深い階層にある整数も変換すること', () => {
       const result = JsonUtil.parse('[1,12345678901234567890,{"a":[99999999999999999999]}]');
@@ -235,12 +231,13 @@ describe('@/json-util.ts', () => {
 }`
       );
     });
-    it('16文字以上の整数を含むJSON文字列は、その整数を文字列として整形すること', () => {
+    it('安全な整数の範囲を超える整数を含むJSON文字列は、その整数を文字列として整形すること', () => {
       expect(JsonUtil.formatJsonString('{"JobID":3701386585924270123}')).toBe('{\n  "JobID": "3701386585924270123"\n}');
     });
-    it('toFixedを持つオブジェクトはtoFixedの結果を返すこと', () => {
+    it('toFixedを持つオブジェクトはtoFixedの結果を文字列として出力すること', () => {
       const big = { toFixed: () => '1000' };
-      expect(JsonUtil.formatJsonString(big)).toBe('1000');
+      expect(JsonUtil.formatJsonString(big)).toBe('"1000"');
+      expect(JsonUtil.formatJsonString({ amount: big })).toBe('{\n  "amount": "1000"\n}');
     });
     it('toJSONを持つオブジェクトはtoJSONの結果を出力すること', () => {
       const date = new Date('2026-01-02T03:04:05.000Z');
@@ -253,6 +250,88 @@ describe('@/json-util.ts', () => {
 }`
       );
       expect(JsonUtil.formatJsonString(date)).toBe('"2026-01-02T03:04:05.000Z"');
+    });
+    it('引用符・波括弧・改行を含む文字列を正しくエスケープすること', () => {
+      expect(JsonUtil.formatJsonString({ a: 'x"y', b: '{abc', c: 'line\nbreak', d: 'end}' })).toBe(
+`{
+  "a": "x\\"y",
+  "b": "{abc",
+  "c": "line\\nbreak",
+  "d": "end}"
+}`
+      );
+    });
+    it('空のオブジェクト・配列はそのまま出力すること', () => {
+      expect(JsonUtil.formatJsonString({ a: {}, b: [], c: { d: [] } })).toBe(
+`{
+  "a": {},
+  "b": [],
+  "c": {
+    "d": []
+  }
+}`
+      );
+    });
+    it('bigintは文字列として出力すること', () => {
+      expect(JsonUtil.formatJsonString({ id: 9223372036854775807n })).toBe('{\n  "id": "9223372036854775807"\n}');
+    });
+    it('undefinedのプロパティは出力せず、配列のundefinedはnullにすること', () => {
+      expect(JsonUtil.formatJsonString({ a: undefined, b: [undefined, 1] })).toBe('{\n  "b": [\n    null,\n    1\n  ]\n}');
+    });
+    it('nullのプロパティはnullとして出力すること', () => {
+      expect(JsonUtil.formatJsonString({ a: null, b: [null] }, { spaces: 0 })).toBe('{"a":null,"b":[null]}');
+    });
+    it('循環参照は[Circular]に置き換えること', () => {
+      const node: any = { name: 'root', children: [] };
+      node.children.push(node);
+      node.self = node;
+      expect(JsonUtil.formatJsonString(node)).toBe(
+`{
+  "name": "root",
+  "children": [
+    "[Circular]"
+  ],
+  "self": "[Circular]"
+}`
+      );
+    });
+    it('複数箇所から参照されているだけのオブジェクトは置き換えないこと', () => {
+      const shared = { x: 1 };
+      expect(JsonUtil.formatJsonString({ a: shared, b: shared }, { spaces: 0 })).toBe('{"a":{"x":1},"b":{"x":1}}');
+    });
+    it('spacesでインデント幅を変えられること', () => {
+      expect(JsonUtil.formatJsonString({ a: { b: 1 } }, { spaces: 4 })).toBe('{\n    "a": {\n        "b": 1\n    }\n}');
+    });
+    it('spaces: 0は改行・インデントなしの1行にすること', () => {
+      expect(JsonUtil.formatJsonString({ a: [1, 'x'], b: { c: true } }, { spaces: 0 })).toBe('{"a":[1,"x"],"b":{"c":true}}');
+    });
+    it('newlineで改行コードを変えられること', () => {
+      expect(JsonUtil.formatJsonString({ a: 1, b: [2] }, { newline: '\r\n' })).toBe('{\r\n  "a": 1,\r\n  "b": [\r\n    2\r\n  ]\r\n}');
+    });
+    it('maxDepthを超えるオブジェクト・配列は[Object]/[Array]に置き換えること', () => {
+      const obj = { a: { b: { c: 1 } }, list: [[1]], s: 'text' };
+      expect(JsonUtil.formatJsonString(obj, { maxDepth: 0, spaces: 0 })).toBe('{"a":"[Object]","list":"[Array]","s":"text"}');
+      expect(JsonUtil.formatJsonString(obj, { maxDepth: 1, spaces: 0 })).toBe('{"a":{"b":"[Object]"},"list":["[Array]"],"s":"text"}');
+      expect(JsonUtil.formatJsonString(obj, { maxDepth: 2, spaces: 0 })).toBe('{"a":{"b":{"c":1}},"list":[[1]],"s":"text"}');
+    });
+    it('展開したJSON文字列もmaxDepthの対象になること', () => {
+      const obj = { a: JSON.stringify({ b: { c: 1 } }) };
+      expect(JsonUtil.formatJsonString(obj, { maxDepth: 1, spaces: 0 })).toBe('{"a":{"b":"[Object]"}}');
+    });
+    it('maxStringLengthを超える文字列値は切り詰めて...を付けること', () => {
+      const obj = { short: 'abc', long: 'abcdefghij', nested: { text: 'あいうえおかきくけこ' } };
+      expect(JsonUtil.formatJsonString(obj, { maxStringLength: 5, spaces: 0 })).toBe('{"short":"abc","long":"abcde...","nested":{"text":"あいうえお..."}}');
+    });
+    it('maxStringLengthはキーと展開したJSON文字列には適用しないこと', () => {
+      const obj = { longPropertyName: 'x', json: JSON.stringify({ k: 'abcdefghij' }) };
+      expect(JsonUtil.formatJsonString(obj, { maxStringLength: 3, spaces: 0 })).toBe('{"longPropertyName":"x","json":{"k":"abc..."}}');
+    });
+    it('maxStringLengthはサロゲートペアを分断しないこと', () => {
+      expect(JsonUtil.formatJsonString({ s: '😀😀😀' }, { maxStringLength: 2, spaces: 0 })).toBe('{"s":"😀😀..."}');
+    });
+    it('sortでキーを昇順に並べ、配列の順序は変えないこと', () => {
+      const obj = { b: 1, a: { d: [3, 1, 2], c: 2 }, json: JSON.stringify({ z: 1, y: 2 }) };
+      expect(JsonUtil.formatJsonString(obj, { sort: true, spaces: 0 })).toBe('{"a":{"c":2,"d":[3,1,2]},"b":1,"json":{"y":2,"z":1}}');
     });
   });
 

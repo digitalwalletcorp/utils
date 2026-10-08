@@ -10,8 +10,8 @@ NumberUtil.formatComma(1234.5, 2);          // '1,234.50'
 NumberUtil.calc(1, [{ operator: 'div', value: 3 }], { scale: 4 }); // 0.3333
 ```
 
-> **💡 Arithmetic Options & Precision Notes**
-> * Some arithmetic operations overlap between `Decimal` and `NumberUtil`, but `NumberUtil` has the advantage of being statically callable (e.g., usable directly within template files).
+> 💡 **Arithmetic Options & Precision Notes**
+> * While some functions overlap with the `Decimal` class, `NumberUtil` functions can be called directly without creating an instance. This is convenient for simple, one-off calculations.
 > * Use `Decimal` or `calc` for chained calculations. Avoid nesting `NumberUtil` functions for high-precision calculations, as intermediate values revert to standard JavaScript `number` types.
 > * `Decimal` is required when calculation results exceed safe number limits (e.g., `Number.MAX_SAFE_INTEGER`) or when values need to be handled purely as strings.
 
