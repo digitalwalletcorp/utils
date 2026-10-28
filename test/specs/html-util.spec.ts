@@ -62,6 +62,32 @@ describe('@/html-util.ts', () => {
     });
   });
 
+  describe('formatJsonStringForWeb', () => {
+    it('整形したJSONをエスケープしたうえで、改行・空白を変換すること', () => {
+      expect(HtmlUtil.formatJsonStringForWeb({ a: 1, b: '<b>x</b>', c: 'line\nbreak' })).toBe(
+        '{<br>&nbsp;&nbsp;&quot;a&quot;:&nbsp;1,<br>&nbsp;&nbsp;&quot;b&quot;:&nbsp;&quot;&lt;b&gt;x&lt;/b&gt;&quot;,<br>&nbsp;&nbsp;&quot;c&quot;:&nbsp;&quot;line<br>break&quot;<br>}'
+      );
+    });
+    it('JSON文字列も展開して整形すること', () => {
+      expect(HtmlUtil.formatJsonStringForWeb('{"a":{"b":1}}')).toBe('{<br>&nbsp;&nbsp;&quot;a&quot;:&nbsp;{<br>&nbsp;&nbsp;&nbsp;&nbsp;&quot;b&quot;:&nbsp;1<br>&nbsp;&nbsp;}<br>}');
+    });
+    it('htmlにtrueを指定した場合はHTMLとして扱い、タグを保持すること', () => {
+      expect(HtmlUtil.formatJsonStringForWeb({ b: '<b>x y</b>' }, { html: true })).toBe('{<br>&nbsp;&nbsp;"b":&nbsp;"<b>x&nbsp;y</b>"<br>}');
+    });
+    it('formatJsonStringのオプションを渡せること', () => {
+      expect(HtmlUtil.formatJsonStringForWeb({ b: 1, a: [2] }, { spaces: 0, sort: true })).toBe('{&quot;a&quot;:[2],&quot;b&quot;:1}');
+    });
+    it('JSONでない文字列はそのまま変換すること', () => {
+      expect(HtmlUtil.formatJsonStringForWeb('a\nb')).toBe('a<br>b');
+    });
+    it('null, undefined, 空文字は空文字を返し、数値は文字列にすること', () => {
+      expect(HtmlUtil.formatJsonStringForWeb(null)).toBe('');
+      expect(HtmlUtil.formatJsonStringForWeb(undefined)).toBe('');
+      expect(HtmlUtil.formatJsonStringForWeb('')).toBe('');
+      expect(HtmlUtil.formatJsonStringForWeb(100)).toBe('100');
+    });
+  });
+
   describe('highlightWord', () => {
 
     describe('htmlにfalseを指定、またはhtmlを指定しない場合', () => {

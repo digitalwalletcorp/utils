@@ -128,7 +128,27 @@ function truncate(value: string, context: FormatContext): string {
 }
 
 /**
- * 値をJSON文字列の断片に変換する
+ * 文字列をJSONの文字列リテラルにする
+ * 改行と二重引用符は、表示したときに読めるようエスケープしない
+ *
+ * @param {string} value
+ * @returns {string}
+ */
+function quoteString(value: string): string {
+  return JSON.stringify(value).replace(/\\(.)/g, (escaped, char) => {
+    switch (char) {
+      case 'n':
+        return '\n';
+      case '"':
+        return '"';
+      default:
+        return escaped;
+    }
+  });
+}
+
+/**
+ * valueをJSON文字列に変換する
  * JSON.stringifyが出力しない値(undefined・関数・symbol)はundefinedを返す
  *
  * @param {any} value
@@ -141,7 +161,7 @@ function formatValue(value: any, depth: number, key: string, context: FormatCont
   switch (typeof value) {
     case 'string': {
       const parsed = parseJsonLike(value);
-      return parsed === undefined ? JSON.stringify(truncate(value, context)) : formatValue(parsed, depth, key, context);
+      return parsed === undefined ? quoteString(truncate(value, context)) : formatValue(parsed, depth, key, context);
     }
     case 'number':
     case 'boolean':

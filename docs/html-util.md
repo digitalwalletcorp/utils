@@ -19,23 +19,43 @@ HtmlUtil.highlightWord('This is a test', 'test', { class: 'highlight' }); // 'Th
 
 ##### 📚 API Reference
 
-**`formatStringForWeb(str)`**
+**`formatStringForWeb(str, options?)`**
 
 Formats a string for safe web display. Escapes HTML special characters, then converts newlines (`\n`, `\r\n`) to `<br>` and tabs/spaces to `&nbsp;`. Returns an empty string if input is `null` or `undefined`.
 
+| Option | Type | Description |
+| ------ | ---- | ----------- |
+| `html` | `boolean` | If `true`, treats the input as HTML. Tags, comments and character references are kept, and only the text between them is converted. |
+
 ```ts
-HtmlUtil.formatStringForWeb('<b>Hello</b>\nWorld'); // '&lt;b&gt;Hello&lt;/b&gt;<br>World'
+HtmlUtil.formatStringForWeb('<b>Hello</b>\nWorld');                 // '&lt;b&gt;Hello&lt;/b&gt;<br>World'
+HtmlUtil.formatStringForWeb('<b>Hello</b>\nWorld', { html: true }); // '<b>Hello</b><br>World'
+```
+
+**`formatJsonStringForWeb(value, options?)`**
+
+Converts a value to formatted JSON and makes it ready to show in HTML.
+Takes the options of `formatJsonString` and `html`.
+
+```ts
+HtmlUtil.formatJsonStringForWeb({ id: 1, note: 'line1\nline2' });
+// '{<br>&nbsp;&nbsp;&quot;id&quot;:&nbsp;1,<br>&nbsp;&nbsp;&quot;note&quot;:&nbsp;&quot;line1<br>line2&quot;<br>}'
+
+HtmlUtil.formatJsonStringForWeb({ note: '<b>bold</b>' });                 // '{<br>&nbsp;&nbsp;&quot;note&quot;:&nbsp;&quot;&lt;b&gt;bold&lt;/b&gt;&quot;<br>}'
+HtmlUtil.formatJsonStringForWeb({ note: '<b>bold</b>' }, { html: true }); // '{<br>&nbsp;&nbsp;"note":&nbsp;"<b>bold</b>"<br>}'
+HtmlUtil.formatJsonStringForWeb('{"a":1}', { spaces: 0 });                // '{&quot;a&quot;:1}'
 ```
 
 **`highlightWord(value, word, options?)`**
 
-Wraps matched words in a `<span>` tag. The entire string, including unmatched parts, is HTML-escaped.
+Wraps matched words in a `<span>` tag. Unless `html` is `true`, the entire string, including unmatched parts, is HTML-escaped.
 
 | Option | Type | Description |
 | ------ | ---- | ----------- |
 | `caseInsensitive` | `boolean` | If `true`, ignores case. |
 | `class` | `HtmlClassValue` | Attributes for the `<span>` tag. |
 | `style` | `HtmlStyleValue` | Attributes for the `<span>` tag. |
+| `html` | `boolean` | If `true`, treats the input as HTML. Tags are kept, and only the text between them is highlighted. |
 
 ```ts
 // Basic usage
@@ -48,6 +68,10 @@ HtmlUtil.highlightWord('abc', 'b', {
   style: { backgroundColor: 'red', fontWeight: 700 }
 });
 // 'a<span class="x y" style="background-color: red; font-weight: 700">b</span>c'
+
+// Highlighting within HTML content
+HtmlUtil.highlightWord('<b>bold</b> text', 'text', { html: true, class: 'hl' });
+// '<b>bold</b> <span class="hl">text</span>'
 ```
 
 **`diffForWeb(text1, text2, options?)`**

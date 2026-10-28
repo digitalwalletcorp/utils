@@ -90,6 +90,16 @@ JsonUtil.formatJsonString({ payload: '{"id":1,"tags":["x"]}' });
 }
 */
 
+// String values keep their line breaks and quotes
+JsonUtil.formatJsonString({ text: 'line1\nline2', quote: 'say "hi"' });
+/*
+{
+  "text": "line1
+line2",
+  "quote": "say "hi""
+}
+*/
+
 JsonUtil.formatJsonString('plain text'); // 'plain text'
 JsonUtil.formatJsonString(100);          // 100
 JsonUtil.formatJsonString(null);         // null

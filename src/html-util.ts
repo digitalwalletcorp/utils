@@ -1,4 +1,6 @@
 import { diffChars } from 'diff';
+import { formatJsonString } from './json-util';
+import type { FormatJsonStringOptions } from './json-util';
 
 /**
  * class属性に指定する値
@@ -105,6 +107,23 @@ export function formatStringForWeb(str: string | null | undefined, options?: {
   }
 
   return formatText(escapeHtml(str));
+}
+
+/**
+ * 値を整形したJSON文字列にしてWEB表示用にフォーマットする
+ * formatJsonStringで整形した文字列をformatStringForWebで変換する
+ *
+ * @param {any} value
+ * @param {*} [options] formatJsonStringのオプションに以下を加えたもの
+ *   ├ html boolean trueを指定した場合、文字列をHTMLとして扱う
+ * @returns {string}
+ */
+export function formatJsonStringForWeb(value: any, options?: FormatJsonStringOptions & {
+  html?: boolean;
+}): string {
+  const { html, ...formatOptions } = options ?? {};
+  const json = formatJsonString(value, formatOptions);
+  return json == null ? '' : formatStringForWeb(String(json), { html });
 }
 
 /**

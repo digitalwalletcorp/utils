@@ -251,13 +251,15 @@ describe('@/json-util.ts', () => {
       );
       expect(JsonUtil.formatJsonString(date)).toBe('"2026-01-02T03:04:05.000Z"');
     });
-    it('引用符・波括弧・改行を含む文字列を正しくエスケープすること', () => {
-      expect(JsonUtil.formatJsonString({ a: 'x"y', b: '{abc', c: 'line\nbreak', d: 'end}' })).toBe(
+    it('改行と二重引用符はエスケープせず、それ以外のエスケープは保つこと', () => {
+      expect(JsonUtil.formatJsonString({ a: 'x"y', b: '{abc', c: 'line\nbreak', d: 'end}', e: 'tab\tback\\slash\\n' })).toBe(
 `{
-  "a": "x\\"y",
+  "a": "x"y",
   "b": "{abc",
-  "c": "line\\nbreak",
-  "d": "end}"
+  "c": "line
+break",
+  "d": "end}",
+  "e": "tab\\tback\\\\slash\\\\n"
 }`
       );
     });
