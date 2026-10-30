@@ -1,6 +1,6 @@
 {
   "name": "@digitalwalletcorp/utils",
-  "version": "0.4.2",
+  "version": "0.5.0",
   "description": "A javascript utility.",
   "type": "module",
   "main": "lib/index.cjs",

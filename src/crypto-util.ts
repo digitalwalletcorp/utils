@@ -82,3 +82,47 @@ export function generateRandomString(length: number, options?: {
   } while (options?.rejectStartsWithZero && result.startsWith('0'));
   return result;
 }
+
+/**
+ * 文字列をAESで暗号化し、Base64の文字列で返す
+ * OpenSSL互換のパスフレーズ方式で、saltを毎回ランダムに生成するため同じ入力でも結果は毎回異なる
+ *
+ * @param {string} plainText
+ * @param {string} key パスフレーズ
+ * @returns {string}
+ */
+export function encryptAES(plainText: string, key: string): string {
+  try {
+    return CryptoJS.AES.encrypt(plainText, key).toString();
+  } catch {
+    // UTF-8に変換できない文字列(サロゲートペアの片割れを含む)はURIErrorになるので、原因が分かるメッセージに置き換える
+    throw new Error('crypto-util.encryptAES: plainText contains an unpaired surrogate');
+  }
+}
+
+/**
+ * encryptAESで暗号化した文字列を復号する
+ * 暗号文の形式が不正な場合と、復号に失敗したことが分かる場合は例外を投げる
+ * (鍵違いは確実には検出できない。復号結果がたまたまパディングとUTF-8として成立すると、空文字や意味のない文字列が返ることがある)
+ *
+ * @param {string} encryptedText
+ * @param {string} key パスフレーズ
+ * @returns {string}
+ */
+export function decryptAES(encryptedText: string, key: string): string {
+  const ciphertext = CryptoJS.format.OpenSSL.parse(encryptedText).ciphertext;
+  if (!ciphertext.sigBytes || ciphertext.sigBytes % 16 !== 0) {
+    throw new Error('crypto-util.decryptAES: encryptedText is not a valid ciphertext');
+  }
+  const decrypted = CryptoJS.AES.decrypt(encryptedText, key);
+  // 鍵が違うとパディングが壊れて長さが負になる
+  if (decrypted.sigBytes < 0) {
+    throw new Error('crypto-util.decryptAES: failed to decrypt. The key may be wrong');
+  }
+  try {
+    return decrypted.toString(CryptoJS.enc.Utf8);
+  } catch {
+    // パディングは成立したが復号結果がUTF-8として不正な場合も鍵違い
+    throw new Error('crypto-util.decryptAES: failed to decrypt. The key may be wrong');
+  }
+}

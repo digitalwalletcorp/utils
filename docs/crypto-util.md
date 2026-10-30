@@ -7,6 +7,7 @@ import { CryptoUtil } from '@digitalwalletcorp/utils';
 
 CryptoUtil.toSha256('abc');          // a SHA-256 hash string
 CryptoUtil.generateRandomString(10); // a 10-character random string
+CryptoUtil.encryptAES('abc', 'secret'); // a Base64 string
 ```
 
 ##### 📚 API Reference
@@ -46,4 +47,29 @@ CryptoUtil.generateRandomString(8, { charset: 'alphanum', excludeChars: '1li0oO'
 CryptoUtil.generateRandomString(8, { charset: 'alphanum', case: 'upperCase', excludeChars: 'O' }); // an 8-character uppercase alphanumeric string without O
 CryptoUtil.generateRandomString(8, { charset: 'number', includeChars: '-_', excludeChars: '-' });  // an 8-character string of digits and _ (- is excluded because excludeChars takes precedence)
 CryptoUtil.generateRandomString(0); // an empty string
+```
+
+**`encryptAES(plainText, key)`**
+
+Encrypts a string with AES using `key` as the passphrase, and returns the result as a Base64 string.
+The output uses an OpenSSL-compatible format, so it can be decrypted by other tools that support that format.
+A random salt is generated on each call, so encrypting the same input twice gives different results.
+Throws an `Error` if `plainText` contains an unpaired surrogate.
+
+```ts
+CryptoUtil.encryptAES('abc', 'secret'); // 'U2FsdGVkX1...' (differs on each call)
+```
+
+**`decryptAES(encryptedText, key)`**
+
+Decrypts a string produced by `encryptAES` with the same `key`.
+Throws an `Error` if `encryptedText` is not a valid ciphertext, or if the decryption fails because `key` is wrong.
+If the key is incorrect, decryption usually throws an error, but in rare cases may return an empty or meaningless string.
+
+```ts
+const encrypted = CryptoUtil.encryptAES('abc', 'secret');
+CryptoUtil.decryptAES(encrypted, 'secret'); // 'abc'
+CryptoUtil.decryptAES(encrypted, 'wrong');  // throws an Error (in most cases)
+CryptoUtil.decryptAES('U2FsdGVkX187gHqFnwBjMOzEG0iOFecYnnUFaOEnivQ=', 'secret'); // 'abc'
+CryptoUtil.decryptAES('not a ciphertext', 'secret'); // throws an Error
 ```

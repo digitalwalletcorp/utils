@@ -224,4 +224,48 @@ describe('@/crypto-util.ts', () => {
       });
     });
   });
+
+  describe('encryptAES / decryptAES', () => {
+    it('暗号化した文字列を同じ鍵で復号すると元の文字列に戻ること', () => {
+      for (const plainText of ['hello', 'こんにちは', '😀', 'a\u0000b', '{"a":1}', 'x'.repeat(10000)]) {
+        expect(CryptoUtil.decryptAES(CryptoUtil.encryptAES(plainText, 'secret'), 'secret')).toBe(plainText);
+      }
+    });
+    it('空文字を暗号化して復号すると空文字に戻ること', () => {
+      expect(CryptoUtil.decryptAES(CryptoUtil.encryptAES('', 'secret'), 'secret')).toBe('');
+    });
+    it('暗号文はBase64で、同じ入力でも毎回異なること', () => {
+      const a = CryptoUtil.encryptAES('hello', 'secret');
+      const b = CryptoUtil.encryptAES('hello', 'secret');
+      expect(a).toMatch(/^[A-Za-z0-9+/]+=*$/);
+      expect(a).not.toBe(b);
+    });
+    it('OpenSSL互換のパスフレーズ方式で作った既存の暗号文を復号できること(形式の互換性)', () => {
+      expect(CryptoUtil.decryptAES('U2FsdGVkX187gHqFnwBjMOzEG0iOFecYnnUFaOEnivQ=', 'secret')).toBe('abc');
+    });
+    it('サロゲートペアの片割れを含む文字列は暗号化できず例外を投げること', () => {
+      expect(() => CryptoUtil.encryptAES('\uD83D', 'secret')).toThrow('unpaired surrogate');
+    });
+    it('鍵が違う場合は例外を投げること', () => {
+      expect(() => CryptoUtil.decryptAES('U2FsdGVkX187gHqFnwBjMOzEG0iOFecYnnUFaOEnivQ=', 'wrong')).toThrow('failed to decrypt');
+    });
+    it('鍵が違う場合、例外を投げるか、少なくとも元の文字列は返さないこと', () => {
+      // 鍵違いは確実には検出できない(復号結果がたまたまパディングとUTF-8として成立することがある)
+      let thrown = 0;
+      for (let i = 0; i < 200; i++) {
+        const encrypted = CryptoUtil.encryptAES('hello', `key${i}`);
+        try {
+          expect(CryptoUtil.decryptAES(encrypted, `wrong${i}`)).not.toBe('hello');
+        } catch {
+          thrown++;
+        }
+      }
+      expect(thrown).toBeGreaterThan(150);
+    });
+    it('暗号文として不正な文字列は例外を投げること', () => {
+      expect(() => CryptoUtil.decryptAES('', 'secret')).toThrow('not a valid ciphertext');
+      expect(() => CryptoUtil.decryptAES('not a ciphertext', 'secret')).toThrow('not a valid ciphertext');
+      expect(() => CryptoUtil.decryptAES('U2FsdGVkX1', 'secret')).toThrow('not a valid ciphertext');
+    });
+  });
 });
