@@ -37,7 +37,7 @@ describe('@/index.ts', () => {
   it('DateUtilとして公開され、内部の関数を公開していないこと', () => {
     expect(DateUtil.formatDate('2026-01-02T03:04:05Z', { outputFormat: 'yyyy-MM-dd' })).toBe('2026-01-02');
     expect(Object.keys(DateUtil).sort()).toEqual([
-      'applyTimezoneAbbr', 'convertExcelDateSerialToUnixTimeSerial', 'convertTimeUnit', 'currentDate', 'currentDateTime', 'currentTimestamp', 'diff',
+      'applyTimezoneAbbr', 'convertExcelDateSerialToUnixTimeSerial', 'convertTimeUnit', 'currentTimestamp', 'diff',
       'formatDate', 'getTimezoneAbbr', 'isAfter', 'isBefore', 'isPastDate', 'isPastDateTime', 'isSame', 'isSameOrAfter', 'isSameOrBefore', 'isValid', 'parseDate'
     ]);
   });

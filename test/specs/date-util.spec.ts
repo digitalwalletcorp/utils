@@ -82,10 +82,20 @@ describe('@/date-util.ts', () => {
       expect(DateUtil.formatDate(date, { outputFormat: 'yyyy/MM/dd HH:mm', outputTimezone: 'Asia/Tokyo' })).toBe('2023/01/14 22:54');
       expect(DateUtil.formatDate(date.getTime(), { outputFormat: 'yyyyMMdd' })).toBe('20230114');
     });
+    it('値を省略してoptionsだけを渡した場合は現在時刻を整形すること', () => {
+      const before = Date.now();
+      const actual = DateUtil.formatDate({});
+      expect(actual).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+      expect(before <= Date.parse(actual) && Date.parse(actual) <= Date.now()).toBe(true);
+      expect(DateUtil.formatDate({ outputTimezone: 'Asia/Tokyo' })).toMatch(/\+09:00$/);
+      expect(DateUtil.formatDate({ outputFormat: 'yyyy-MM-dd HH:mm:ssZZ', outputTimezone: 'Asia/Tokyo' })).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\+09:00$/);
+    });
     it('null / undefined / 空文字は空文字を返すこと', () => {
       expect(DateUtil.formatDate(null)).toBe('');
       expect(DateUtil.formatDate(undefined)).toBe('');
       expect(DateUtil.formatDate('')).toBe('');
+      expect(DateUtil.formatDate(null, { outputTimezone: 'Asia/Tokyo' })).toBe('');
+      expect(DateUtil.formatDate(undefined, { outputTimezone: 'Asia/Tokyo' })).toBe('');
     });
     it('解釈できない値はinvalidText(既定 Invalid Date)を返すこと', () => {
       expect(DateUtil.formatDate('abc')).toBe('Invalid Date');
@@ -147,7 +157,7 @@ describe('@/date-util.ts', () => {
       expect(DateUtil.isPastDateTime('2100-01-01T00:00:00Z')).toBe(false);
     });
     it('当日はisPastDateでfalse、少し前の時刻はisPastDateTimeでtrueになること', () => {
-      const today = DateUtil.formatDate(DateUtil.currentDate('Asia/Tokyo'), { outputTimezone: 'Asia/Tokyo', outputFormat: 'yyyyMMdd' });
+      const today = DateUtil.formatDate({ outputTimezone: 'Asia/Tokyo', outputFormat: 'yyyyMMdd' });
       expect(DateUtil.isPastDate(today, { inputTimezone: 'Asia/Tokyo' })).toBe(false);
       expect(DateUtil.isPastDateTime(Date.now() - 1000)).toBe(true);
       expect(DateUtil.isPastDateTime(Date.now() + 60000)).toBe(false);
@@ -185,25 +195,12 @@ describe('@/date-util.ts', () => {
     });
   });
 
-  describe('currentDate / currentDateTime / currentTimestamp', () => {
-    it('currentDateはtimezoneでの今日の始まりを返すこと', () => {
-      const utc = DateUtil.currentDate();
-      expect(utc.toISOString().endsWith('T00:00:00.000Z')).toBe(true);
-      const tokyo = DateUtil.currentDate('Asia/Tokyo');
-      expect(DateUtil.formatDate(tokyo, { outputTimezone: 'Asia/Tokyo', outputFormat: 'HH:mm:ss.SSS' })).toBe('00:00:00.000');
-      expect(DateUtil.formatDate(tokyo, { outputFormat: 'HH:mm:ss' })).toBe('15:00:00');
-    });
-    it('currentDateTimeは現在時刻を返すこと', () => {
-      const before = Date.now();
-      const actual = DateUtil.currentDateTime().getTime();
-      expect(before <= actual && actual <= Date.now()).toBe(true);
-    });
-    it('currentTimestampはtimezoneでのISO形式の文字列を返すこと', () => {
+  describe('currentTimestamp', () => {
+    it('timezoneでのISO形式の文字列を返すこと', () => {
       expect(DateUtil.currentTimestamp()).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}\+00:00$/);
       expect(DateUtil.currentTimestamp('Asia/Tokyo')).toMatch(/\+09:00$/);
     });
     it('タイムゾーンの指定が不正な場合はRangeErrorをスローすること', () => {
-      expect(() => DateUtil.currentDate('Nowhere/Nowhere')).toThrowError(RangeError);
       expect(() => DateUtil.currentTimestamp('Nowhere/Nowhere')).toThrowError(RangeError);
     });
   });

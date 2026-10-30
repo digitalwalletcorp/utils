@@ -68,10 +68,11 @@ DateUtil.parseDate('20260131', { duration: { months: 1 }, endOf: 'month' });    
 DateUtil.parseDate('2026-02-30');                                                        // null
 ```
 
-**`formatDate(value, options?)`**
+**`formatDate(value, options?)`** / **`formatDate(options)`**
 
 Interprets a value as a date and time and formats it in `outputTimezone`.
 Returns `''` when the value is `null`, `undefined` or `''`.
+Pass only the options to format the current time.
 Accepts all options of `parseDate` plus the following.
 
 | Option | Type | Description |
@@ -88,6 +89,7 @@ DateUtil.formatDate(new Date(0), { outputFormat: 'yyyy/MM/dd HH:mm:ss' });      
 DateUtil.formatDate('abc');                                                                // 'Invalid Date'
 DateUtil.formatDate('abc', { invalidText: '-' });                                          // '-'
 DateUtil.formatDate(null);                                                                 // ''
+DateUtil.formatDate({ outputFormat: 'yyyy-MM-dd HH:mm:ssZZ', outputTimezone: 'Asia/Tokyo' });  // current time in Tokyo, e.g. '2026-01-02 12:04:05+09:00'
 ```
 
 **`isValid(value, options?)`**
@@ -143,18 +145,13 @@ DateUtil.diff('2026-01-01T14:00:00Z', '2026-01-01T16:00:00Z', 'days', { inputTim
 DateUtil.diff('abc', '2026-01-01', 'days');                                     // NaN
 ```
 
-**`currentDate(timezone?)` / `currentDateTime()` / `currentTimestamp(timezone?)`**
+**`currentTimestamp(timezone?)`**
 
-`currentDate` returns the start of today in the given time zone (default `'UTC'`).
-`currentDateTime` returns the current time. A `Date` has no time zone, so pass the zone to `formatDate` when you format it.
-`currentTimestamp` returns the current time as an ISO 8601 string in the given time zone (default `'UTC'`).
+Returns the current time as an ISO 8601 string in the given time zone (default `'UTC'`).
 
 ```ts
-DateUtil.currentDate('Asia/Tokyo');     // Date — 00:00:00.000 of today in Tokyo
-DateUtil.currentDateTime();             // Date — now
+DateUtil.currentTimestamp();             // '2026-01-02T03:04:05.123+00:00'
 DateUtil.currentTimestamp('Asia/Tokyo'); // '2026-01-02T12:04:05.123+09:00'
-
-DateUtil.formatDate(DateUtil.currentDateTime(), { outputTimezone: 'Asia/Tokyo', outputFormat: 'HH:mm' }); // current time in Tokyo
 ```
 
 **`convertExcelDateSerialToUnixTimeSerial(excelDateSerial, options?)`**

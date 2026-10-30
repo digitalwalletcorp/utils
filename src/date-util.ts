@@ -195,14 +195,20 @@ export function parseDate(value: DateInput, options?: ParseDateOptions): Date | 
 
 /**
  * 値を日時として解釈し、outputTimezone での文字列にする
- * null / undefined / 空文字は空文字を返す。解釈できない値は invalidText(既定 'Invalid Date')を返す
+ * value を省略して options だけを渡した場合は現在時刻を整形する
+ * null / undefined / 空文字は空文字を返す。解釈できない値は 'Invalid Date' を返す
  * タイムゾーンの指定が不正な場合は RangeError をスローする
  *
  * @param {DateInput} value
  * @param {FormatDateOptions} [options]
  * @returns {string}
  */
-export function formatDate(value: DateInput, options?: FormatDateOptions): string {
+export function formatDate(options: FormatDateOptions): string;
+export function formatDate(value: DateInput, options?: FormatDateOptions): string;
+export function formatDate(value: DateInput | FormatDateOptions, options?: FormatDateOptions): string {
+  if (typeof value === 'object' && value !== null && !(value instanceof Date)) {
+    return formatDate(new Date(), value);
+  }
   if (value == null || value === '') {
     return '';
   }
@@ -334,28 +340,6 @@ export function diff(date1: DateInput, date2: DateInput, unit: TimeUnit, options
   // 'days' → 'day' のように切り捨ての単位にする
   const dateUnit = unit.slice(0, -1) as DateTimeUnit;
   return d1.startOf(dateUnit).diff(d2.startOf(dateUnit), unit).get(unit);
-}
-
-/**
- * timezone での今日の始まりを返す
- *
- * @param {string} [timezone] IANA名。既定は 'UTC'
- * @returns {Date}
- */
-export function currentDate(timezone: string = DEFAULT_TIMEZONE): Date {
-  const d = DateTime.now().setZone(timezone).startOf('day');
-  assertZone(d);
-  return d.toJSDate();
-}
-
-/**
- * 現在時刻を返す
- * Date はタイムゾーンを保持しないため、ゾーンは文字列にする時点(formatDate の outputTimezone)で指定する
- *
- * @returns {Date}
- */
-export function currentDateTime(): Date {
-  return new Date();
 }
 
 /**
