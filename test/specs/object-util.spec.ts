@@ -496,6 +496,65 @@ describe('@/object-util.ts', () => {
     });
   });
 
+  describe('compare', () => {
+    it('null / undefined を最も小さい値として並べること', () => {
+      expect([3, null, 1, 2].sort(ObjectUtil.compare)).toEqual([null, 1, 2, 3]);
+      expect(ObjectUtil.compare(undefined, 1)).toBeLessThan(0);
+      expect(ObjectUtil.compare(null, undefined)).toBe(0);
+      expect(ObjectUtil.compare(null, 0)).toBeLessThan(0);
+      expect(ObjectUtil.compare('', undefined)).toBeGreaterThan(0);
+    });
+    it('number / bigint を数値として比較すること', () => {
+      expect([10, 9, 100].sort(ObjectUtil.compare)).toEqual([9, 10, 100]);
+      expect(ObjectUtil.compare(2n, 10)).toBeLessThan(0);
+      expect(ObjectUtil.compare(1.5, 1.5)).toBe(0);
+      expect(ObjectUtil.compare(NaN, 1)).toBe(0);
+    });
+    it('string を localeCompare で比較すること', () => {
+      expect(['b', 'a', 'c'].sort(ObjectUtil.compare)).toEqual(['a', 'b', 'c']);
+      expect(ObjectUtil.compare('a', 'b')).toBe('a'.localeCompare('b'));
+    });
+    it('boolean は false < true、Date は時刻で比較すること', () => {
+      expect([true, false, true].sort(ObjectUtil.compare)).toEqual([false, true, true]);
+      const older = new Date('2026-01-01T00:00:00Z');
+      const newer = new Date('2026-01-02T00:00:00Z');
+      expect(ObjectUtil.compare(newer, older)).toBeGreaterThan(0);
+      expect(ObjectUtil.compare(older, new Date(older.getTime()))).toBe(0);
+    });
+    it('型が揃わない値は toString の結果で比較すること', () => {
+      expect(ObjectUtil.compare(10, '9')).toBe('10'.localeCompare('9'));
+      expect(ObjectUtil.compare({ a: 1 }, { a: 2 })).toBe(ObjectUtil.toString({ a: 1 }).localeCompare(ObjectUtil.toString({ a: 2 })));
+      expect(ObjectUtil.compare({ a: 1 }, { a: 1 })).toBe(0);
+    });
+  });
+
+  describe('compareAs', () => {
+    it('null / undefined を型を問わず最も小さい値として扱うこと', () => {
+      expect(ObjectUtil.compareAs(null, undefined, 'number')).toBe(0);
+      expect(ObjectUtil.compareAs(undefined, 'abc', 'string')).toBeLessThan(0);
+      expect(ObjectUtil.compareAs(false, null, 'boolean')).toBeGreaterThan(0);
+    });
+    it('boolean として比較すること', () => {
+      expect(['on', 'off', 'TRUE', '0', 'false', '1'].sort((a, b) => ObjectUtil.compareAs(a, b, 'boolean'))).toEqual(['off', '0', 'false', 'on', 'TRUE', '1']);
+      expect(ObjectUtil.compareAs(0, 1n, 'boolean')).toBeLessThan(0);
+      expect(ObjectUtil.compareAs(true, 'true', 'boolean')).toBe(0);
+    });
+    it('number として比較すること。カンマ付きの文字列も数値として扱うこと', () => {
+      expect(['10', '9', '1,000', 2].sort((a, b) => ObjectUtil.compareAs(a, b, 'number'))).toEqual([2, '9', '10', '1,000']);
+      expect(ObjectUtil.compareAs('1,000', 1000, 'number')).toBe(0);
+      expect(ObjectUtil.compareAs(' 12 ', 11.5, 'number')).toBeGreaterThan(0);
+    });
+    it('number として解釈できない値は数値の後ろに並び、それら同士は文字列として比較すること', () => {
+      expect(['b', '10', 'a', '', '9'].sort((a, b) => ObjectUtil.compareAs(a, b, 'number'))).toEqual(['9', '10', '', 'a', 'b']);
+      expect(ObjectUtil.compareAs(Infinity, 1, 'number')).toBeGreaterThan(0);
+      expect(ObjectUtil.compareAs(true, 'abc', 'number')).toBe('true'.localeCompare('abc'));
+    });
+    it('string として比較すること', () => {
+      expect([10, 9, 'a'].sort((a, b) => ObjectUtil.compareAs(a, b, 'string'))).toEqual([10, 9, 'a']);
+      expect(ObjectUtil.compareAs({ a: 1 }, { a: 2 }, 'string')).toBe(ObjectUtil.toString({ a: 1 }).localeCompare(ObjectUtil.toString({ a: 2 })));
+    });
+  });
+
   describe('hashCode', () => {
     it('FNV-1a(32bit)の既知の値と一致すること', () => {
       expect(ObjectUtil.hashCode('')).toBe(0x811c9dc5);

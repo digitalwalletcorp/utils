@@ -1,6 +1,6 @@
 #### ObjectUtil
 
-Deep cloning, merging and inspection of objects.
+Deep cloning, merging, comparison and inspection of objects.
 
 ```ts
 import { ObjectUtil } from '@digitalwalletcorp/utils';
@@ -8,6 +8,7 @@ import { ObjectUtil } from '@digitalwalletcorp/utils';
 ObjectUtil.cloneMerge({ a: 1, b: { c: 2 } }, { b: { d: 3 } });   // { a: 1, b: { c: 2, d: 3 } }
 ObjectUtil.getValue({ a: { list: [10, 20] } }, 'a.list[1]');    // 20
 ObjectUtil.distinct([1, '1', 2, 1]);                             // [1, 2]
+[3, null, 1, 2].sort(ObjectUtil.compare);                        // [null, 1, 2, 3]
 ObjectUtil.toString({ a: 'x', b: [1] });                         // '{\n  "a": "x",\n  "b": [\n    1\n  ]\n}'
 ```
 
@@ -16,6 +17,7 @@ ObjectUtil.toString({ a: 'x', b: [1] });                         // '{\n  "a": "
 | Type | Definition | Description |
 | ---- | ---------- | ----------- |
 | `MergeOptions` | `{ arrays?: 'replace' \| 'concat' \| 'indexMerge'; }` | Options for the merge functions. |
+| `CompareType` | `'boolean' \| 'number' \| 'string'` | The type that `compareAs` interprets both values as. |
 
 ##### 📚 API Reference
 
@@ -218,6 +220,36 @@ ObjectUtil.distinct([[1, 2], [2, 1]]);                           // [[1, 2], [2,
 const users = [{ id: 1, name: 'a' }, { id: 1, name: 'b' }, { id: 2, name: 'c' }];
 ObjectUtil.distinct(users, { distinct: u => u.id });              // [{ id: 1, name: 'a' }, { id: 2, name: 'c' }]
 ObjectUtil.distinct(users, { distinct: u => u.id, exclude: u => u.id === 2 }); // [{ id: 1, name: 'a' }]
+```
+
+**`compare(a, b)`**
+
+Compares two values and returns a number that can be passed to `Array.prototype.sort`: negative when `a` sorts before `b`, positive when it sorts after, and `0` when they are equal.
+`null` and `undefined` sort before everything else and are equal to each other. Note that `Array.prototype.sort` always moves `undefined` elements to the end regardless of the comparator.
+Two numbers (or bigints) are compared numerically, two strings with `localeCompare`, two booleans as `false < true`, and two dates by time. Any other combination is compared by the strings that `toString` produces.
+
+```ts
+[3, null, 1, 2].sort(ObjectUtil.compare);                       // [null, 1, 2, 3]
+['b', 'a', 'c'].sort(ObjectUtil.compare);                       // ['a', 'b', 'c']
+items.sort((a, b) => ObjectUtil.compare(a.price, b.price));
+```
+
+**`compareAs(a, b, type)`**
+
+Interprets both values as the given type before comparing them. Use it to sort a column whose values are not all of the same type, such as numbers that arrive as formatted strings.
+`null` and `undefined` sort before everything else regardless of the type.
+
+| Type | Behavior |
+| ---- | -------- |
+| `'boolean'` | `false < true`. The strings `'true'`, `'1'` and `'on'` (case-insensitive) are `true`, other strings are `false`. Numbers and bigints are `true` unless they are `0`. |
+| `'number'` | Thousands separators are removed and the values are compared numerically. Values that cannot be read as a number (including `''`) sort after all numbers and are compared with each other as strings. |
+| `'string'` | The values are converted with `toString` and compared with `localeCompare`. |
+
+```ts
+['10', '9', '1,000'].sort((a, b) => ObjectUtil.compareAs(a, b, 'number'));    // ['9', '10', '1,000']
+['9', 'n/a', '10'].sort((a, b) => ObjectUtil.compareAs(a, b, 'number'));      // ['9', '10', 'n/a']
+['on', 'off', 'true'].sort((a, b) => ObjectUtil.compareAs(a, b, 'boolean'));  // ['off', 'on', 'true']
+rows.sort((a, b) => ObjectUtil.compareAs(a[column.key], b[column.key], column.type));
 ```
 
 **`hashCode(value)`**
