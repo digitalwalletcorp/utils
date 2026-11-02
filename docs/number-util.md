@@ -141,17 +141,27 @@ NumberUtil.toString(1e21);                  // '1000000000000000000000'
 NumberUtil.toString(12345678901234567890n); // '12345678901234567890'
 ```
 
-**`toNumber(value)`**
+**`toNumber(value, options?)`**
 
-Converts a `number`, `string`, or `bigint` into a `number`.
-Returns `null` for `null`, `undefined`, and blank strings. Commas in a string are removed before conversion, and a string that is not a number gives `NaN`.
+Converts a `number`, `string`, or `bigint` into a `number`. Commas in a string are removed before conversion.
+For `null`, `undefined`, and blank strings, it returns `null` by default, but can be configured to return `undefined` or `0` via options.
+For a value that is not a number, it returns `NaN` by default, but can be configured to return `null` or `undefined` via options.
+
+| Option | Type | Description |
+| ------ | ---- | ----------- |
+| `empty` | `'null' \| 'undefined' \| 'zero'` | Specifies the value to return for empty inputs like `null`, `undefined`, or blank strings. Default: `'null'`. |
+| `nan` | `'NaN' \| 'null' \| 'undefined'` | Specifies the value to return for inputs that are not a number. Default: `'NaN'`. |
 
 ```ts
-NumberUtil.toNumber('1,234.5'); // 1234.5
-NumberUtil.toNumber(12n);       // 12
-NumberUtil.toNumber(null);      // null
-NumberUtil.toNumber('');        // null
-NumberUtil.toNumber('abc');     // NaN
+NumberUtil.toNumber('1,234.5');                   // 1234.5
+NumberUtil.toNumber(12n);                         // 12
+NumberUtil.toNumber(null);                        // null
+NumberUtil.toNumber('');                          // null
+NumberUtil.toNumber('', { empty: 'undefined' });   // undefined
+NumberUtil.toNumber('', { empty: 'zero' });        // 0
+NumberUtil.toNumber('abc');                       // NaN
+NumberUtil.toNumber('abc', { nan: 'null' });        // null
+NumberUtil.toNumber('abc', { nan: 'undefined' });   // undefined
 ```
 
 **`formatBytes(bytes, options?)`**

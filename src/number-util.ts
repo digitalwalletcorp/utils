@@ -419,26 +419,70 @@ export function toString(
   }
 }
 
+/** toNumber のオプション */
+export interface ToNumberOptions {
+  /** 未指定(null・undefined・空白のみの文字列)のときに返す値。デフォルトは 'null' */
+  empty?: 'null' | 'undefined' | 'zero';
+  /** 数値として解釈できない(結果が NaN になる)ときに返す値。デフォルトは 'NaN' */
+  nan?: 'NaN' | 'null' | 'undefined';
+}
+
+/** options.empty に応じた未指定時の戻り値の型。'zero' は number に含まれるので never */
+type EmptyResult<O extends ToNumberOptions> = O extends { empty?: infer E }
+  ? E extends 'undefined' ? undefined : E extends 'zero' ? never : null
+  : null;
+
+/** options.nan に応じた変換不可時の戻り値の型。'NaN' は number に含まれるので never */
+type NanResult<O extends ToNumberOptions> = O extends { nan?: infer N }
+  ? N extends 'null' ? null : N extends 'undefined' ? undefined : never
+  : never;
+
 /**
  * 数値に変換する
- * null・undefined・空文字は未指定として null を返す
- * 文字列はカンマを除いてから変換し、数値として解釈できない場合は NaN を返す
+ * 文字列はカンマと前後の空白を除いてから変換する
+ * null・undefined・空白のみの文字列は未指定として扱い、options.empty に応じて null(デフォルト)・undefined・0 のいずれかを返す
+ * 数値として解釈できない場合は options.nan に応じて NaN(デフォルト)・null・undefined のいずれかを返す
  *
  * @param {NumberSource | null | undefined} value
- * @returns {number | null}
+ * @param {ToNumberOptions} [options]
+ *   ├ empty 未指定のときに返す値。'null'(デフォルト) | 'undefined' | 'zero'
+ *   └ nan 数値として解釈できないときに返す値。'NaN'(デフォルト) | 'null' | 'undefined'
+ * @returns {number | EmptyResult<O> | NanResult<O>} 戻り値の型は options に連動する
  */
-export function toNumber(value: NumberSource | null | undefined): number | null {
+export function toNumber<O extends ToNumberOptions = Record<never, never>>(value: NumberSource | null | undefined, options?: O): number | EmptyResult<O> | NanResult<O> {
+  type Result = number | EmptyResult<O> | NanResult<O>;
   if (value == null || isBlank(value)) {
-    return null;
+    switch (options?.empty) {
+      case 'undefined':
+        return undefined as Result;
+      case 'zero':
+        return 0;
+      default:
+        return null as Result;
+    }
   }
+  let result: number;
   switch (typeof value) {
     case 'number':
-      return value;
+      result = value;
+      break;
     case 'bigint':
-      return Number(value);
+      result = Number(value);
+      break;
     default:
-      return Number(removeComma(value).trim());
+      result = Number(removeComma(value).trim());
   }
+  if (Number.isNaN(result)) {
+    switch (options?.nan) {
+      case 'null':
+        return null as Result;
+      case 'undefined':
+        return undefined as Result;
+      default:
+        return result;
+    }
+  }
+  return result;
 }
 
 /**

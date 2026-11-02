@@ -495,6 +495,28 @@ describe('@/number-util.ts', () => {
       expect(NumberUtil.toNumber('abc')).toBeNaN();
       expect(NumberUtil.toNumber('12abc')).toBeNaN();
     });
+    it('empty で未指定のときの戻り値を切り替えられること', () => {
+      for (const value of [null, undefined, '', ' ']) {
+        expect(NumberUtil.toNumber(value, { empty: 'null' })).toBeNull();
+        expect(NumberUtil.toNumber(value, { empty: 'undefined' })).toBeUndefined();
+        expect(NumberUtil.toNumber(value, { empty: 'zero' })).toBe(0);
+      }
+      expect(NumberUtil.toNumber('1,234', { empty: 'zero' })).toBe(1234);
+    });
+    it('nan で数値として解釈できないときの戻り値を切り替えられること', () => {
+      for (const value of ['abc', '12abc', NaN]) {
+        expect(NumberUtil.toNumber(value, { nan: 'NaN' })).toBeNaN();
+        expect(NumberUtil.toNumber(value, { nan: 'null' })).toBeNull();
+        expect(NumberUtil.toNumber(value, { nan: 'undefined' })).toBeUndefined();
+      }
+      expect(NumberUtil.toNumber('1,234', { nan: 'undefined' })).toBe(1234);
+      expect(NumberUtil.toNumber(Infinity, { nan: 'null' })).toBe(Infinity);
+    });
+    it('empty と nan を組み合わせられること', () => {
+      expect(NumberUtil.toNumber('', { empty: 'zero', nan: 'null' })).toBe(0);
+      expect(NumberUtil.toNumber('abc', { empty: 'zero', nan: 'null' })).toBeNull();
+      expect(NumberUtil.toNumber(null, { empty: 'undefined', nan: 'undefined' })).toBeUndefined();
+    });
   });
 
   describe('toString', () => {
