@@ -141,6 +141,19 @@ NumberUtil.toString(1e21);                  // '1000000000000000000000'
 NumberUtil.toString(12345678901234567890n); // '12345678901234567890'
 ```
 
+**`toNumber(value)`**
+
+Converts a `number`, `string`, or `bigint` into a `number`.
+Returns `null` for `null`, `undefined`, and blank strings. Commas in a string are removed before conversion, and a string that is not a number gives `NaN`.
+
+```ts
+NumberUtil.toNumber('1,234.5'); // 1234.5
+NumberUtil.toNumber(12n);       // 12
+NumberUtil.toNumber(null);      // null
+NumberUtil.toNumber('');        // null
+NumberUtil.toNumber('abc');     // NaN
+```
+
 **`formatBytes(bytes, options?)`**
 
 Converts a byte count to human-readable binary units (`B`, `KB`, `MB`, `GB`, `TB`). Returns `[value, unit]`.

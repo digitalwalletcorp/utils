@@ -467,6 +467,36 @@ describe('@/number-util.ts', () => {
     });
   });
 
+  describe('toNumber', () => {
+    it('null・undefined・空白のみの文字列は null を返すこと', () => {
+      expect(NumberUtil.toNumber(null)).toBeNull();
+      expect(NumberUtil.toNumber(undefined)).toBeNull();
+      expect(NumberUtil.toNumber('')).toBeNull();
+      expect(NumberUtil.toNumber('  ')).toBeNull();
+    });
+    it('数値はそのまま返すこと', () => {
+      expect(NumberUtil.toNumber(12)).toBe(12);
+      expect(NumberUtil.toNumber(0)).toBe(0);
+      expect(NumberUtil.toNumber(-1.5)).toBe(-1.5);
+      expect(NumberUtil.toNumber(NaN)).toBeNaN();
+      expect(NumberUtil.toNumber(Infinity)).toBe(Infinity);
+    });
+    it('bigint は number に変換すること', () => {
+      expect(NumberUtil.toNumber(12n)).toBe(12);
+    });
+    it('文字列はカンマと前後の空白を除いて変換すること', () => {
+      expect(NumberUtil.toNumber('12')).toBe(12);
+      expect(NumberUtil.toNumber(' 12 ')).toBe(12);
+      expect(NumberUtil.toNumber('1,234.5')).toBe(1234.5);
+      expect(NumberUtil.toNumber('-1e3')).toBe(-1000);
+      expect(NumberUtil.toNumber('0')).toBe(0);
+    });
+    it('数値として解釈できない文字列は NaN を返すこと', () => {
+      expect(NumberUtil.toNumber('abc')).toBeNaN();
+      expect(NumberUtil.toNumber('12abc')).toBeNaN();
+    });
+  });
+
   describe('toString', () => {
     it('scale指定なし', () => {
       expect(NumberUtil.toString(1.5)).toBe('1.5');

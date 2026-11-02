@@ -420,6 +420,28 @@ export function toString(
 }
 
 /**
+ * 数値に変換する
+ * null・undefined・空文字は未指定として null を返す
+ * 文字列はカンマを除いてから変換し、数値として解釈できない場合は NaN を返す
+ *
+ * @param {NumberSource | null | undefined} value
+ * @returns {number | null}
+ */
+export function toNumber(value: NumberSource | null | undefined): number | null {
+  if (value == null || isBlank(value)) {
+    return null;
+  }
+  switch (typeof value) {
+    case 'number':
+      return value;
+    case 'bigint':
+      return Number(value);
+    default:
+      return Number(removeComma(value).trim());
+  }
+}
+
+/**
  * 渡されたバイト数値を桁数に応じてMB,GBなどに単位を変更する
  *
  * @param {NumberSource} bytes

@@ -442,6 +442,45 @@ export function hashCode(value: any): number {
 }
 
 /**
+ * 配列でない値を配列に包み、値が配列であることを保証する
+ * 配列はそのまま返し、それ以外の値は1要素の配列にする。null・undefined の扱いは options.nullish で指定する
+ *
+ * 主な用途は、1件なら単一の値、複数なら配列で届くリクエストパラメータ(クエリ文字列の同名パラメータなど)を配列に統一すること。
+ * 単一の値と配列の両方を受け付ける引数を配列に揃える場面であれば、ほかの用途にも使える
+ *
+ * @example
+ *   ensureArray('a');                             // ['a']
+ *   ensureArray(['a', 'b']);                      // ['a', 'b'] (同じ配列)
+ *   ensureArray(undefined);                       // [undefined]
+ *   ensureArray(undefined, { nullish: 'empty' }); // []
+ *   ensureArray(undefined, { nullish: 'keep' });  // undefined
+ *
+ * @param {T | T[] | null | undefined} value
+ * @param {*} [options]
+ *   └ nullish null・undefined を渡したときの扱い。デフォルトは 'wrap'
+ *       'wrap'  1要素の配列に包む([null] / [undefined])。lodash の castArray と同じ無損失の変換
+ *       'empty' 空配列にする。未指定を「要素なし」として扱うとき
+ *       'keep'  そのまま返す。未指定を区別したまま呼び出し側で扱うとき
+ * @returns {T[]} nullish が 'keep' の場合は null・undefined も返す
+ */
+export function ensureArray<T>(value: T | T[], options?: { nullish?: 'wrap' }): T[];
+export function ensureArray<T>(value: T | T[] | null | undefined, options: { nullish: 'empty' }): NonNullable<T>[];
+export function ensureArray<T>(value: T | T[] | null | undefined, options: { nullish: 'keep' }): NonNullable<T>[] | null | undefined;
+export function ensureArray<T>(value: T | T[] | null | undefined, options?: { nullish?: 'wrap' | 'empty' | 'keep' }): T[] | null | undefined {
+  if (value == null) {
+    switch (options?.nullish) {
+      case 'empty':
+        return [];
+      case 'keep':
+        return value as null | undefined;
+      default:
+        return [value as T];
+    }
+  }
+  return Array.isArray(value) ? value : [value];
+}
+
+/**
  * 配列から重複する要素を除いた新しい配列を返す
  * ・null / undefined の要素は除く
  * ・オブジェクトはJSON化した文字列で比較する。プロパティの順序は区別せず、配列の順序は区別する(hashCode と同じ文字列表現)

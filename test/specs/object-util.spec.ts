@@ -425,6 +425,37 @@ describe('@/object-util.ts', () => {
     });
   });
 
+  describe('ensureArray', () => {
+    it('配列はそのまま(同じ参照で)返すこと', () => {
+      const array = ['a', 'b'];
+      expect(ObjectUtil.ensureArray(array)).toBe(array);
+      expect(ObjectUtil.ensureArray([])).toEqual([]);
+    });
+    it('配列以外は1要素の配列にすること', () => {
+      expect(ObjectUtil.ensureArray('a')).toEqual(['a']);
+      expect(ObjectUtil.ensureArray(0)).toEqual([0]);
+      expect(ObjectUtil.ensureArray('')).toEqual(['']);
+      expect(ObjectUtil.ensureArray(false)).toEqual([false]);
+      const obj = { a: 1 };
+      expect(ObjectUtil.ensureArray(obj)).toEqual([obj]);
+    });
+    it('null・undefined は既定(wrap)では1要素の配列に包むこと', () => {
+      expect(ObjectUtil.ensureArray(null)).toEqual([null]);
+      expect(ObjectUtil.ensureArray(undefined)).toEqual([undefined]);
+      expect(ObjectUtil.ensureArray(null, { nullish: 'wrap' })).toEqual([null]);
+    });
+    it('nullish: empty では null・undefined を空配列にすること', () => {
+      expect(ObjectUtil.ensureArray(null, { nullish: 'empty' })).toEqual([]);
+      expect(ObjectUtil.ensureArray(undefined, { nullish: 'empty' })).toEqual([]);
+      expect(ObjectUtil.ensureArray('a', { nullish: 'empty' })).toEqual(['a']);
+    });
+    it('nullish: keep では null・undefined をそのまま返すこと', () => {
+      expect(ObjectUtil.ensureArray(null, { nullish: 'keep' })).toBeNull();
+      expect(ObjectUtil.ensureArray(undefined, { nullish: 'keep' })).toBeUndefined();
+      expect(ObjectUtil.ensureArray('a', { nullish: 'keep' })).toEqual(['a']);
+    });
+  });
+
   describe('distinct', () => {
     it('文字列の配列から重複とnull / undefinedを除くこと', () => {
       const array = ['d', '1', 'undefined', null, 'null', undefined, 'c', 'a', null, undefined, 'c', 'd'];

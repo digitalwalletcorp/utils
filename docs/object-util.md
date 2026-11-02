@@ -181,6 +181,23 @@ console.log(ObjectUtil.toString({ err: new Error('x'), fn: function named() {} }
 // }
 ```
 
+**`ensureArray(value, options?)`**
+
+Makes sure a value is an array. An array is returned as it is, and any other value is wrapped in a one-element array.
+Its main use is to normalize request parameters that arrive as a single value when given once and as an array when repeated, such as query string parameters, but it works for any argument that accepts either a single value or an array.
+
+| Option | Type | Description |
+| ------ | ---- | ----------- |
+| `nullish` | `'wrap' \| 'empty' \| 'keep'` | How `null` and `undefined` are treated. `'wrap'` (default) wraps them like any other value, `'empty'` returns an empty array, and `'keep'` returns them as they are. |
+
+```ts
+ObjectUtil.ensureArray('a');                             // ['a']
+ObjectUtil.ensureArray(['a', 'b']);                      // ['a', 'b'] (the same array)
+ObjectUtil.ensureArray(undefined);                       // [undefined]
+ObjectUtil.ensureArray(undefined, { nullish: 'empty' }); // []
+ObjectUtil.ensureArray(undefined, { nullish: 'keep' });  // undefined
+```
+
 **`distinct(array, options?)`**
 
 Returns a new array without duplicate elements. `null` and `undefined` elements are dropped.
