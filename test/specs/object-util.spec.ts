@@ -86,6 +86,59 @@ describe('@/object-util.ts', () => {
     });
   });
 
+  describe('findLeafReferences', () => {
+    it('ドット区切りで階層をたどり、該当箇所の parent と key を返すこと', () => {
+      const obj = { a: { b: { c: 'ccc' } } };
+      const refs = [...ObjectUtil.findLeafReferences(obj, 'a.b.c')];
+      expect(refs).toEqual([{ parent: obj.a.b, key: 'c' }]);
+      expect(refs[0].parent).toBe(obj.a.b);
+    });
+    it('参照経由で値を書き換えられること', () => {
+      const obj = { a: { b: 1 } };
+      for (const ref of ObjectUtil.findLeafReferences(obj, 'a.b')) {
+        ref.parent[ref.key] = 2;
+      }
+      expect(obj).toEqual({ a: { b: 2 } });
+    });
+    it('途中の配列は全要素に展開すること', () => {
+      const obj = { items: [{ price: 100 }, { price: 200 }, { name: 'x' }] };
+      const refs = [...ObjectUtil.findLeafReferences(obj, 'items.price')];
+      expect(refs).toEqual([{ parent: obj.items[0], key: 'price' }, { parent: obj.items[1], key: 'price' }]);
+    });
+    it('入れ子の配列も展開すること', () => {
+      const obj = { rows: [[{ v: 1 }, { v: 2 }], [{ v: 3 }]] };
+      const refs = [...ObjectUtil.findLeafReferences(obj, 'rows.v')];
+      expect(refs.map(ref => ref.parent[ref.key])).toEqual([1, 2, 3]);
+    });
+    it('配列の要素を [n] で指定できること', () => {
+      const obj = { items: [{ price: 100 }, { price: 200 }], list: [1, 2, 3] };
+      expect([...ObjectUtil.findLeafReferences(obj, 'items[1].price')]).toEqual([{ parent: obj.items[1], key: 'price' }]);
+      expect([...ObjectUtil.findLeafReferences(obj, 'list[2]')]).toEqual([{ parent: obj.list, key: 2 }]);
+      expect([...ObjectUtil.findLeafReferences(obj, 'list[9]')]).toEqual([]);
+    });
+    it('配列そのものが末端のときは配列への参照を返すこと', () => {
+      const obj = { list: [1, 2, 3] };
+      expect([...ObjectUtil.findLeafReferences(obj, 'list')]).toEqual([{ parent: obj, key: 'list' }]);
+    });
+    it('第1引数が配列の場合は各要素を対象にすること', () => {
+      const array = [{ a: 1 }, { a: 2 }];
+      expect([...ObjectUtil.findLeafReferences(array, 'a')]).toEqual([{ parent: array[0], key: 'a' }, { parent: array[1], key: 'a' }]);
+    });
+    it('存在しないキー、途中が null / undefined の経路は列挙しないこと', () => {
+      const obj = { a: { b: null, c: undefined }, list: [{ x: 1 }, null, { y: 2 }] };
+      expect([...ObjectUtil.findLeafReferences(obj, 'a.b.c')]).toEqual([]);
+      expect([...ObjectUtil.findLeafReferences(obj, 'a.c.d')]).toEqual([]);
+      expect([...ObjectUtil.findLeafReferences(obj, 'x.y')]).toEqual([]);
+      expect([...ObjectUtil.findLeafReferences(obj, 'list.x')]).toEqual([{ parent: obj.list[0], key: 'x' }]);
+      expect([...ObjectUtil.findLeafReferences(null, 'a')]).toEqual([]);
+    });
+    it('値が null / undefined でもキーが存在すれば参照を返すこと', () => {
+      const obj = { a: null, b: undefined };
+      expect([...ObjectUtil.findLeafReferences(obj, 'a')]).toEqual([{ parent: obj, key: 'a' }]);
+      expect([...ObjectUtil.findLeafReferences(obj, 'b')]).toEqual([{ parent: obj, key: 'b' }]);
+    });
+  });
+
   describe('cloneObject', () => {
     it('プリミティブと関数はそのまま返すこと', () => {
       const fn = () => 1;

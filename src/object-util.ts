@@ -112,6 +112,68 @@ export function getValue<T = any>(obj: any, key: string): T | undefined {
   return current;
 }
 
+/**
+ * findLeafReferences が返す、値の格納場所への参照
+ * parent[key] で値の読み書きができる
+ */
+export interface LeafReference {
+  parent: any;
+  key: string | number;
+}
+
+/**
+ * オブジェクトの階層キーをドット(.)で繋いで指定し、該当するすべての箇所への参照を列挙する
+ * パスの途中にある配列は、[n] で要素を指定しない限り全要素に展開する
+ * 該当するキーがない場合、または途中の値が null / undefined の場合、その経路は列挙しない
+ *
+ * @example
+ *   const obj = { items: [{ price: 100 }, { price: 200 }] };
+ *   for (const ref of findLeafReferences(obj, 'items.price')) {
+ *     ref.parent[ref.key] = ref.parent[ref.key] * 2;
+ *   }
+ *   // obj: { items: [{ price: 200 }, { price: 400 }] }
+ *
+ * @param {any} obj
+ * @param {string} key
+ * @returns {Generator<LeafReference>}
+ */
+export function * findLeafReferences(obj: any, key: string): Generator<LeafReference> {
+  yield * walkLeafReferences(obj, key.split('.'));
+}
+
+function * walkLeafReferences(current: any, segments: string[]): Generator<LeafReference> {
+  if (current == null) {
+    return;
+  }
+  if (Array.isArray(current)) {
+    for (const item of current) {
+      yield * walkLeafReferences(item, segments);
+    }
+    return;
+  }
+  const [segment, ...rest] = segments;
+  const matcher = ARRAY_INDEX_KEY.exec(segment);
+  if (matcher && Array.isArray(current[matcher[1]])) {
+    const array = current[matcher[1]];
+    const index = Number(matcher[2]);
+    if (rest.length === 0) {
+      if (index < array.length) {
+        yield { parent: array, key: index };
+      }
+      return;
+    }
+    yield * walkLeafReferences(array[index], rest);
+    return;
+  }
+  if (rest.length === 0) {
+    if (Object.hasOwn(current, segment)) {
+      yield { parent: current, key: segment };
+    }
+    return;
+  }
+  yield * walkLeafReferences(current[segment], rest);
+}
+
 const cloneDeep = (value: any, seen: WeakMap<object, any>): any => {
   if (typeof value !== 'object' || value === null) {
     // プリミティブと関数はそのまま返す

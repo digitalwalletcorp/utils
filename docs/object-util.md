@@ -18,6 +18,7 @@ ObjectUtil.toString({ a: 'x', b: [1] });                         // '{\n  "a": "
 | ---- | ---------- | ----------- |
 | `MergeOptions` | `{ arrays?: 'replace' \| 'concat' \| 'indexMerge'; }` | Options for the merge functions. |
 | `CompareType` | `'boolean' \| 'number' \| 'string'` | The type that `compareAs` interprets both values as. |
+| `LeafReference` | `{ parent: any; key: string \| number; }` | A location that `findLeafReferences` yields. `parent[key]` reads or writes the value. |
 
 ##### 📚 API Reference
 
@@ -60,6 +61,28 @@ ObjectUtil.getValue(obj, 'a.b.c');       // 'ccc'
 ObjectUtil.getValue(obj, 'a.b.list[1]'); // 2
 ObjectUtil.getValue(obj, 'a.x.y');       // undefined
 ObjectUtil.getValue(null, 'a');          // undefined
+```
+
+**`findLeafReferences(obj, key)`**
+
+Enumerates every location that a dot-separated path points to, as `{ parent, key }` pairs. Each pair reads or writes its value through `parent[key]`, so the function is a way to update values in place.
+Arrays on the path are expanded to all of their elements unless an element is addressed with `[index]`.
+A path whose key is missing, or that passes through `null` / `undefined`, yields nothing.
+
+```ts
+const order = { items: [{ price: 100 }, { price: 200 }], total: 300 };
+
+for (const ref of ObjectUtil.findLeafReferences(order, 'items.price')) {
+  ref.parent[ref.key] = ref.parent[ref.key] * 2;
+}
+// order: { items: [{ price: 200 }, { price: 400 }], total: 300 }
+
+const obj = { a: { b: { c: 'ccc' } }, list: [{ v: 1 }, { v: 2 }] };
+
+[...ObjectUtil.findLeafReferences(obj, 'a.b.c')];     // [{ parent: obj.a.b, key: 'c' }]
+[...ObjectUtil.findLeafReferences(obj, 'list.v')];    // [{ parent: obj.list[0], key: 'v' }, { parent: obj.list[1], key: 'v' }]
+[...ObjectUtil.findLeafReferences(obj, 'list[1].v')]; // [{ parent: obj.list[1], key: 'v' }]
+[...ObjectUtil.findLeafReferences(obj, 'a.x.y')];     // []
 ```
 
 **`cloneObject(value)`**

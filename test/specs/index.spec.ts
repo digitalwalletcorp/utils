@@ -51,7 +51,7 @@ describe('@/index.ts', () => {
   it('ObjectUtilとして公開され、内部の関数を公開していないこと', () => {
     expect(ObjectUtil.getValue({ a: { b: 1 } }, 'a.b')).toBe(1);
     expect(Object.keys(ObjectUtil).sort()).toEqual([
-      'appendObjectHierarchy', 'cloneMerge', 'cloneObject', 'cloneTransfer', 'compare', 'compareAs', 'create', 'distinct', 'ensureArray', 'getValue', 'hashCode', 'merge', 'toString', 'transfer'
+      'appendObjectHierarchy', 'cloneMerge', 'cloneObject', 'cloneTransfer', 'compare', 'compareAs', 'create', 'distinct', 'ensureArray', 'findLeafReferences', 'getValue', 'hashCode', 'merge', 'toString', 'transfer'
     ]);
   });
 });
