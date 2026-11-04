@@ -230,6 +230,33 @@ describe('@/date-util.ts', () => {
     });
   });
 
+  describe('isInDST', () => {
+    it('夏時間の期間中はtrueを返すこと', () => {
+      expect(DateUtil.isInDST('America/Toronto', '2026-01-15T12:00:00Z')).toBe(false);
+      expect(DateUtil.isInDST('America/Toronto', '2026-07-15T12:00:00Z')).toBe(true);
+      expect(DateUtil.isInDST('Australia/Sydney', new Date('2026-01-15T12:00:00Z'))).toBe(true);
+      expect(DateUtil.isInDST('Australia/Sydney', Date.UTC(2026, 6, 15))).toBe(false);
+    });
+    it('夏時間の切り替わりはタイムゾーンのローカル時刻で判定すること', () => {
+      expect(DateUtil.isInDST('America/Toronto', '2026-03-08T06:59:59Z')).toBe(false);
+      expect(DateUtil.isInDST('America/Toronto', '2026-03-08T07:00:00Z')).toBe(true);
+    });
+    it('夏時間のないタイムゾーンはfalseを返すこと', () => {
+      expect(DateUtil.isInDST('Asia/Tokyo', '2026-07-15T12:00:00Z')).toBe(false);
+      expect(DateUtil.isInDST('Asia/Tokyo')).toBe(false);
+      expect(DateUtil.isInDST('UTC')).toBe(false);
+    });
+    it('解釈できない日時はfalseを返すこと', () => {
+      expect(DateUtil.isInDST('America/Toronto', 'abc')).toBe(false);
+      expect(DateUtil.isInDST('America/Toronto', null)).toBe(false);
+      expect(DateUtil.isInDST('America/Toronto', '')).toBe(false);
+    });
+    it('不正なタイムゾーンはRangeErrorをスローすること', () => {
+      expect(() => DateUtil.isInDST('Invalid/Zone', '2026-07-15T12:00:00Z')).toThrow(RangeError);
+      expect(() => DateUtil.isInDST('Invalid/Zone')).toThrow(RangeError);
+    });
+  });
+
   describe('getTimezoneAbbr / applyTimezoneAbbr', () => {
     const winter = new Date('2026-01-15T12:00:00Z');
     const summer = new Date('2026-07-15T12:00:00Z');

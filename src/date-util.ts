@@ -395,6 +395,24 @@ export function convertTimeUnit(value: number, inputUnit: TimeUnit, outputUnit: 
 }
 
 /**
+ * timezone が at の時点で夏時間かどうかを返す
+ * at を省略した場合は現在時刻で判定する。at が解釈できない場合は false を返す
+ * タイムゾーンの指定が不正な場合は RangeError をスローする
+ *
+ * @param {string} timezone IANA名
+ * @param {DateInput} [at] 判定する時点
+ * @returns {boolean}
+ */
+export function isInDST(timezone: string, at?: DateInput): boolean {
+  const d = at === undefined ? DateTime.now().setZone(timezone) : toDateTime(at)?.setZone(timezone);
+  if (d == null) {
+    return false;
+  }
+  assertZone(d);
+  return d.isInDST;
+}
+
+/**
  * タイムゾーンの略称を返す。夏時間の期間中は夏時間の略称を返す
  * 既定の表にない場合は null を返す。表は options.abbreviations で追加・上書きできる
  *

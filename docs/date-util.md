@@ -181,6 +181,18 @@ DateUtil.convertTimeUnit(1, 'months', 'days');        // 30
 > **⚠️ Note**
 > Months and years are converted as fixed lengths: 1 month = 30 days, 1 year = 365 days.
 
+**`isInDST(timezone, at?)`**
+
+Returns whether daylight saving time is in effect in a time zone at a point in time.
+`at` accepts the same values as `parseDate`. When it is omitted, the current time is used.
+Returns `false` when `at` cannot be interpreted. An unknown time zone throws a `RangeError`.
+
+```ts
+DateUtil.isInDST('America/New_York', '2026-01-15T00:00:00Z'); // false
+DateUtil.isInDST('America/New_York', '2026-07-15T00:00:00Z'); // true
+DateUtil.isInDST('Asia/Tokyo');                                // false
+```
+
 **`getTimezoneAbbr(timezone, options?)` / `applyTimezoneAbbr(text, timezone, options?)`**
 
 `getTimezoneAbbr` returns the abbreviation of a time zone, such as `'JST'` or `'EST'`. During daylight saving time the daylight abbreviation is returned (`'EDT'`).
