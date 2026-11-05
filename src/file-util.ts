@@ -24,6 +24,9 @@ const OFFICE_FILE_TYPES: { entry: string; type: FileType; }[] = [
   { entry: 'ppt/', type: { ext: 'pptx', mime: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' } }
 ];
 
+/** ftyp ボックスのブランドのうち、AVIF を表すもの */
+const AVIF_BRANDS = ['avif', 'avis'];
+
 const toBytes = (data: BinaryInput): Uint8Array => {
   return data instanceof ArrayBuffer ? new Uint8Array(data) : new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
 };
@@ -36,6 +39,23 @@ const startsWith = (bytes: Uint8Array, signature: number[] | string, offset: num
     return false;
   }
   return expected.every((value, i) => bytes[offset + i] === value);
+};
+
+/**
+ * ISOBMFF の ftyp ボックスに並ぶブランドを返す
+ * 8バイト目からメジャーブランド、16バイト目から互換ブランドが4文字ずつ並ぶ
+ *
+ * @param {Uint8Array} bytes
+ * @returns {string[]}
+ */
+const readBrands = (bytes: Uint8Array): string[] => {
+  const end = Math.min(new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(0), bytes.length);
+  const text = new TextDecoder('latin1').decode(bytes.subarray(0, end));
+  const brands = [text.slice(8, 12)];
+  for (let i = 16; i + 4 <= end; i += 4) {
+    brands.push(text.slice(i, i + 4));
+  }
+  return brands;
 };
 
 const detectFileType = (bytes: Uint8Array): FileType | null => {
@@ -56,6 +76,9 @@ const detectFileType = (bytes: Uint8Array): FileType | null => {
   }
   if (startsWith(bytes, [0x49, 0x49, 0x2A, 0x00]) || startsWith(bytes, [0x4D, 0x4D, 0x00, 0x2A])) {
     return { ext: 'tif', mime: 'image/tiff' };
+  }
+  if (startsWith(bytes, 'ftyp', 4) && readBrands(bytes).some(a => AVIF_BRANDS.includes(a))) {
+    return { ext: 'avif', mime: 'image/avif' };
   }
   if (startsWith(bytes, '%PDF-')) {
     return { ext: 'pdf', mime: 'application/pdf' };

@@ -18,6 +18,9 @@ const WEBP = bytesOf('RIFF', [0x24, 0, 0, 0], 'WEBP', 'VP8 ');
 const BMP = bytesOf('BM', [0x3A, 0, 0, 0, 0, 0, 0, 0]);
 const TIFF_LE = bytesOf([0x49, 0x49, 0x2A, 0x00, 8, 0, 0, 0]);
 const TIFF_BE = bytesOf([0x4D, 0x4D, 0x00, 0x2A, 0, 0, 0, 8]);
+const AVIF = bytesOf([0, 0, 0, 28], 'ftyp', 'avif', [0, 0, 0, 0], 'avif', 'mif1', 'miaf');
+const AVIF_COMPATIBLE = bytesOf([0, 0, 0, 24], 'ftyp', 'mif1', [0, 0, 0, 0], 'mif1', 'avif');
+const HEIC = bytesOf([0, 0, 0, 24], 'ftyp', 'heic', [0, 0, 0, 0], 'mif1', 'heic');
 const PDF = bytesOf('%PDF-1.7\n%\xE2\xE3\xCF\xD3\n');
 const zipWith = (entry: string): Uint8Array => bytesOf([0x50, 0x4B, 0x03, 0x04, 0x14, 0, 0, 0, 8, 0], new Array(16).fill(0), [entry.length, 0, 0, 0], entry);
 const SVG = new TextEncoder().encode('<?xml version="1.0" encoding="UTF-8"?>\n<!-- comment -->\n<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"></svg>');
@@ -156,6 +159,11 @@ describe('@/file-util.ts', () => {
       expect(FileUtil.analyzeFileType(TIFF_LE)).toEqual({ ext: 'tif', mime: 'image/tiff' });
       expect(FileUtil.analyzeFileType(TIFF_BE)).toEqual({ ext: 'tif', mime: 'image/tiff' });
       expect(FileUtil.analyzeFileType(SVG)).toEqual({ ext: 'svg', mime: 'image/svg+xml' });
+    });
+    it('ftyp のメジャーブランドか互換ブランドに avif があれば AVIF と判定すること', () => {
+      expect(FileUtil.analyzeFileType(AVIF)).toEqual({ ext: 'avif', mime: 'image/avif' });
+      expect(FileUtil.analyzeFileType(AVIF_COMPATIBLE)).toEqual({ ext: 'avif', mime: 'image/avif' });
+      expect(FileUtil.analyzeFileType(HEIC)).toBeNull();
     });
     it('PDF / ZIP / Office Open XML を判定すること', () => {
       expect(FileUtil.analyzeFileType(PDF)).toEqual({ ext: 'pdf', mime: 'application/pdf' });

@@ -27,7 +27,7 @@ Functions that take a string accept either a DataURL (`data:<mime>;base64,<data>
 **`analyzeFileType(data)`**
 
 Detects the file type from the leading bytes of the data. Returns `null` when the type is unknown.
-Detected types, as the returned `ext`: `png`, `jpg`, `gif`, `webp`, `bmp`, `tif`, `svg`, `pdf`, `zip`, `xlsx`, `docx` and `pptx`.
+Detected types, as the returned `ext`: `png`, `jpg`, `gif`, `webp`, `bmp`, `tif`, `avif`, `svg`, `pdf`, `zip`, `xlsx`, `docx` and `pptx`.
 A string is read as a DataURL or as base64; only the first part of a long string is decoded.
 
 ```ts
