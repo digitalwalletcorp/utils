@@ -1,7 +1,7 @@
 /**
  * JSON.parseのreviverが第3引数で受け取る情報
  */
-interface JsonReviverContext {
+export interface JsonReviverContext {
   /** プリミティブ値のJSON上の表記 */
   source?: string;
 }
@@ -12,17 +12,20 @@ const INTEGER_LITERAL = /^-?\d+$/;
  * JSON文字列をパースする
  * Number.MIN_SAFE_INTEGER〜Number.MAX_SAFE_INTEGERの範囲外の整数はnumberに変換すると桁落ちするため、JSON上の表記のまま文字列で返す
  * そのため、同じ項目でも値の大きさによってnumberとstringが混在する
+ * reviverには、範囲外の整数を文字列にした後の値を渡す
  *
  * @param {string} source
+ * @param {(this: any, key: string, value: any, context?: JsonReviverContext) => any} [reviver]
  * @returns {T}
  */
-export function parse<T = any>(source: string): T {
-  return JSON.parse(source, (_key: string, value: any, context?: JsonReviverContext) => {
+export function parse<T = any>(source: string, reviver?: (this: any, key: string, value: any, context?: JsonReviverContext) => any): T {
+  return JSON.parse(source, function(this: any, key: string, value: any, context?: JsonReviverContext) {
     const literal = context?.source;
+    let result = value;
     if (typeof value === 'number' && !Number.isSafeInteger(value) && literal && INTEGER_LITERAL.test(literal)) {
-      return literal;
+      result = literal;
     }
-    return value;
+    return reviver ? reviver.call(this, key, result, context) : result;
   }) as T;
 }
 

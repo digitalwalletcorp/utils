@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as DateUtil from '@/date-util';
+import { DateTime } from '@/date-time';
 
 const iso = (date: Date | null): string | null => date?.toISOString() ?? null;
 
@@ -60,6 +61,15 @@ describe('@/date-util.ts', () => {
     it('タイムゾーンの指定が不正な場合はRangeErrorをスローすること', () => {
       expect(() => DateUtil.parseDate('2020-01-01', { inputTimezone: 'Nowhere/Nowhere' })).toThrowError(RangeError);
     });
+    it('DateTimeはinputTimezoneを省略するとそのタイムゾーンで計算すること', () => {
+      const d = DateTime.parse('2020-01-01T05:30:35', { inputTimezone: 'Asia/Tokyo' });
+      expect(iso(DateUtil.parseDate(d))).toBe('2019-12-31T20:30:35.000Z');
+      expect(iso(DateUtil.parseDate(d, { startOf: 'day' }))).toBe('2019-12-31T15:00:00.000Z');
+      expect(iso(DateUtil.parseDate(d, {
+        inputTimezone: 'UTC',
+        startOf: 'day'
+      }))).toBe('2019-12-31T00:00:00.000Z');
+    });
   });
 
   describe('formatDate', () => {
@@ -102,6 +112,26 @@ describe('@/date-util.ts', () => {
       expect(DateUtil.formatDate('abc', { invalidText: '' })).toBe('');
       expect(DateUtil.formatDate('abc', { invalidText: '-' })).toBe('-');
     });
+    it('月名・曜日名は既定でen-USにし、localeで指定できること', () => {
+      expect(DateUtil.formatDate('2023-01-14', { outputFormat: 'MMM ccc' })).toBe('Jan Sat');
+      expect(DateUtil.formatDate('2023-01-14', {
+        outputFormat: 'MMMM',
+        locale: 'fr'
+      })).toBe('janvier');
+      expect(DateUtil.formatDate('janvier 14, 2023', {
+        inputFormat: 'LLLL d, yyyy',
+        outputFormat: 'yyyy-MM-dd',
+        locale: 'fr'
+      })).toBe('2023-01-14');
+    });
+    it('DateTimeを書式化できること', () => {
+      const d = DateTime.parse('2023-01-14T22:54:00', { inputTimezone: 'Asia/Tokyo' });
+      expect(DateUtil.formatDate(d)).toBe('2023-01-14T13:54:00.000Z');
+      expect(DateUtil.formatDate(d, {
+        outputFormat: 'yyyy/MM/dd HH:mm',
+        outputTimezone: 'Asia/Tokyo'
+      })).toBe('2023/01/14 22:54');
+    });
     it('出力のタイムゾーンが不正な場合はRangeErrorをスローすること', () => {
       expect(() => DateUtil.formatDate('2023-01-14', { outputTimezone: 'Nowhere/Nowhere' })).toThrowError(RangeError);
     });
@@ -140,6 +170,11 @@ describe('@/date-util.ts', () => {
     });
     it('optionsを両方の値に適用すること', () => {
       expect(DateUtil.isBefore('20250501', '20250502', { inputFormat: 'yyyyMMdd', inputTimezone: 'Asia/Tokyo' })).toBe(true);
+    });
+    it('DateTimeと他の値を比較できること', () => {
+      const d = DateTime.parse('2025-05-01T09:00:00', { inputTimezone: 'Asia/Tokyo' });
+      expect(DateUtil.isSame(d, earlier)).toBe(true);
+      expect(DateUtil.isBefore(d, later)).toBe(true);
     });
     it('どちらかが解釈できない場合はfalseを返すこと', () => {
       expect(DateUtil.isSame('abc', earlier)).toBe(false);
@@ -214,19 +249,6 @@ describe('@/date-util.ts', () => {
     it('時刻を含むシリアル値を変換すること', () => {
       expect(DateUtil.convertExcelDateSerialToUnixTimeSerial(45200.5406828704)).toBeCloseTo(1696165115000, 0);
       expect(DateUtil.convertExcelDateSerialToUnixTimeSerial(45200.5406828704, { offset: 9 })).toBeCloseTo(1696132715000, 0);
-    });
-  });
-
-  describe('convertTimeUnit', () => {
-    it('単位を換算すること', () => {
-      expect(DateUtil.convertTimeUnit(1, 'hours', 'milliseconds')).toBe(3600000);
-      expect(DateUtil.convertTimeUnit(90, 'seconds', 'minutes')).toBe(1.5);
-      expect(DateUtil.convertTimeUnit(2, 'days', 'hours')).toBe(48);
-      expect(DateUtil.convertTimeUnit(0, 'days', 'seconds')).toBe(0);
-    });
-    it('月と年は固定長で換算すること', () => {
-      expect(DateUtil.convertTimeUnit(1, 'months', 'days')).toBe(30);
-      expect(DateUtil.convertTimeUnit(1, 'years', 'days')).toBe(365);
     });
   });
 

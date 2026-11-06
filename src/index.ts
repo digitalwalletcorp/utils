@@ -1,4 +1,5 @@
 export * as CryptoUtil from './crypto-util';
+export { DateTime } from './date-time';
 export * as DateUtil from './date-util';
 export { Decimal } from './decimal';
 export * as FileUtil from './file-util';

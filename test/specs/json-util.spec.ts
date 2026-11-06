@@ -41,6 +41,41 @@ describe('@/json-util.ts', () => {
     it('JSONとして不正な文字列はSyntaxErrorをスローすること', () => {
       expect(() => JsonUtil.parse('{a:1}')).toThrowError(SyntaxError);
     });
+    it('reviverには範囲外の整数を文字列にした後の値とJSON上の表記を渡すこと', () => {
+      const calls: [string, any, string | undefined][] = [];
+      JsonUtil.parse('{"a":9007199254740992,"b":1}', (key, value, context) => {
+        calls.push([key, value, context?.source]);
+        return value;
+      });
+      expect(calls).toEqual([
+        ['a', '9007199254740992', '9007199254740992'],
+        ['b', 1, '1'],
+        ['', {
+          a: '9007199254740992',
+          b: 1
+        }, undefined]
+      ]);
+    });
+    it('reviverの戻り値を結果に使うこと', () => {
+      const result = JsonUtil.parse('{"a":9007199254740991,"b":1}', (_key, value, context) => {
+        const literal = context?.source;
+        return typeof value === 'number' && literal && 15 < literal.length ? literal : value;
+      });
+      expect(result).toEqual({
+        a: '9007199254740991',
+        b: 1
+      });
+    });
+    it('reviverのthisは処理中の値を持つオブジェクトであること', () => {
+      const holders: any[] = [];
+      JsonUtil.parse('{"a":1}', function(this: any, key, value) {
+        if (key === 'a') {
+          holders.push(this);
+        }
+        return value;
+      });
+      expect(holders).toEqual([{ a: 1 }]);
+    });
   });
 
   describe('stringify', () => {

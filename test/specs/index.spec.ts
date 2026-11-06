@@ -1,12 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import * as Index from '@/index';
 
-const { CryptoUtil, DateUtil, Decimal, FileUtil, HtmlUtil, JsonUtil, NumberUtil, ObjectUtil, StringUtil } = Index;
+const { CryptoUtil, DateTime, DateUtil, Decimal, FileUtil, HtmlUtil, JsonUtil, NumberUtil, ObjectUtil, StringUtil } = Index;
 
 describe('@/index.ts', () => {
   it('Decimalとして公開されていること', () => {
     expect(new Decimal(0.1).add(0.2).toString()).toBe('0.3');
     expect(Decimal.ROUNDING_MODE).toBe(NumberUtil.ROUNDING_MODE);
+  });
+  it('DateTimeとして公開されていること', () => {
+    expect(DateTime.parse('2026-01-02T03:04:05Z')?.plus({ days: 1 }).format('yyyy-MM-dd')).toBe('2026-01-03');
   });
   it('NumberUtilとして公開されていること', () => {
     expect(NumberUtil.formatComma(1234)).toBe('1,234');
@@ -37,7 +40,7 @@ describe('@/index.ts', () => {
   it('DateUtilとして公開され、内部の関数を公開していないこと', () => {
     expect(DateUtil.formatDate('2026-01-02T03:04:05Z', { outputFormat: 'yyyy-MM-dd' })).toBe('2026-01-02');
     expect(Object.keys(DateUtil).sort()).toEqual([
-      'applyTimezoneAbbr', 'convertExcelDateSerialToUnixTimeSerial', 'convertTimeUnit', 'currentTimestamp', 'diff',
+      'applyTimezoneAbbr', 'convertExcelDateSerialToUnixTimeSerial', 'currentTimestamp', 'diff',
       'formatDate', 'getTimezoneAbbr', 'isAfter', 'isBefore', 'isInDST', 'isPastDate', 'isPastDateTime', 'isSame', 'isSameOrAfter', 'isSameOrBefore', 'isValid', 'parseDate'
     ]);
   });

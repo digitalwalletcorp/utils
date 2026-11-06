@@ -1,8 +1,10 @@
-import { DateTime, Duration as LuxonDuration } from 'luxon';
-import type { DateTimeUnit } from 'luxon';
+import { DateTime } from './date-time';
 
-/** 日時として解釈する値。string はISO形式または inputFormat の書式、number は epoch ミリ秒 */
-export type DateInput = string | Date | number | null | undefined;
+/**
+ * 日時として解釈する値。string はISO形式または inputFormat の書式、number は epoch ミリ秒
+ * DateTime は inputTimezone を省略した場合、その DateTime のタイムゾーンで扱う
+ */
+export type DateInput = string | Date | number | DateTime | null | undefined;
 
 /** 日時の切り捨て(startOf / endOf)に使う単位 */
 export type DateUnit = 'year' | 'quarter' | 'month' | 'week' | 'day' | 'hour' | 'minute' | 'second' | 'millisecond';
@@ -37,6 +39,8 @@ export interface ParseDateOptions {
   startOf?: DateUnit;
   /** 指定した単位の最後の時点に切り上げる(month なら月末の23:59:59.999) */
   endOf?: DateUnit;
+  /** 書式の月名・曜日名を解釈・出力するときのロケール。既定は 'en-US' */
+  locale?: string;
 }
 
 /**
@@ -119,65 +123,13 @@ const DEFAULT_TIMEZONE_ABBREVIATIONS: TimezoneAbbreviations = {
   'America/Sao_Paulo': { standard: 'BRT' }
 };
 
-/**
- * タイムゾーンの指定が不正な場合は、日時の不正とは区別して例外にする
- */
-const assertZone = (d: DateTime): void => {
-  if (!d.isValid && d.invalidReason === 'unsupported zone') {
-    throw new RangeError(d.invalidExplanation ?? d.invalidReason);
-  }
-};
-
-const toDateTime = (value: DateInput, options?: ParseDateOptions): DateTime | null => {
-  if (value == null || value === '') {
-    return null;
-  }
-  const zone = options?.inputTimezone ?? DEFAULT_TIMEZONE;
-  let d: DateTime | null = null;
-  if (value instanceof Date) {
-    d = DateTime.fromJSDate(value, { zone: zone });
-  } else if (typeof value === 'number') {
-    d = Number.isFinite(value) ? DateTime.fromMillis(value, { zone: zone }) : null;
-  } else {
-    const formats = options?.inputFormat ? [options.inputFormat].flat() : [];
-    for (const format of formats) {
-      const parsed = DateTime.fromFormat(value, format, { zone: zone });
-      assertZone(parsed);
-      if (parsed.isValid) {
-        d = parsed;
-        break;
-      }
-    }
-    if (d == null) {
-      d = DateTime.fromISO(value, { zone: zone });
-    }
-  }
-  if (d == null) {
-    return null;
-  }
-  assertZone(d);
-  if (!d.isValid) {
-    return null;
-  }
-  if (options?.duration) {
-    d = d.plus(options.duration);
-  }
-  if (options?.startOf) {
-    d = d.startOf(options.startOf);
-  }
-  if (options?.endOf) {
-    d = d.endOf(options.endOf);
-  }
-  return d;
-};
-
 const compare = (date1: DateInput, date2: DateInput, options: ParseDateOptions | undefined, predicate: (v1: number, v2: number) => boolean): boolean => {
-  const d1 = toDateTime(date1, options);
-  const d2 = toDateTime(date2, options);
+  const d1 = DateTime.parse(date1, options);
+  const d2 = DateTime.parse(date2, options);
   if (!d1 || !d2) {
     return false;
   }
-  return predicate(d1.valueOf(), d2.valueOf());
+  return predicate(d1.toMillis(), d2.toMillis());
 };
 
 /**
@@ -190,7 +142,7 @@ const compare = (date1: DateInput, date2: DateInput, options: ParseDateOptions |
  * @returns {Date | null}
  */
 export function parseDate(value: DateInput, options?: ParseDateOptions): Date | null {
-  return toDateTime(value, options)?.toJSDate() ?? null;
+  return DateTime.parse(value, options)?.toDate() ?? null;
 }
 
 /**
@@ -206,19 +158,18 @@ export function parseDate(value: DateInput, options?: ParseDateOptions): Date | 
 export function formatDate(options: FormatDateOptions): string;
 export function formatDate(value: DateInput, options?: FormatDateOptions): string;
 export function formatDate(value: DateInput | FormatDateOptions, options?: FormatDateOptions): string {
-  if (typeof value === 'object' && value !== null && !(value instanceof Date)) {
+  if (typeof value === 'object' && value !== null && !(value instanceof Date) && !(value instanceof DateTime)) {
     return formatDate(new Date(), value);
   }
   if (value == null || value === '') {
     return '';
   }
-  const d = toDateTime(value, options);
+  const d = DateTime.parse(value, options);
   if (!d) {
     return options?.invalidText ?? 'Invalid Date';
   }
   const output = d.setZone(options?.outputTimezone ?? DEFAULT_TIMEZONE);
-  assertZone(output);
-  return options?.outputFormat ? output.toFormat(options.outputFormat) : output.toISO() as string;
+  return options?.outputFormat ? output.format(options.outputFormat, { locale: options.locale }) : output.toISO();
 }
 
 /**
@@ -229,7 +180,7 @@ export function formatDate(value: DateInput | FormatDateOptions, options?: Forma
  * @returns {boolean}
  */
 export function isValid(value: DateInput, options?: ParseDateOptions): boolean {
-  return toDateTime(value, options) != null;
+  return DateTime.parse(value, options) != null;
 }
 
 /**
@@ -300,12 +251,12 @@ export function isSameOrAfter(date1: DateInput, date2: DateInput, options?: Pars
  * @returns {boolean}
  */
 export function isPastDate(value: DateInput, options?: ParseDateOptions): boolean {
-  const target = toDateTime(value, options)?.startOf('day');
+  const target = DateTime.parse(value, options)?.startOf('day');
   if (!target) {
     return false;
   }
-  const today = DateTime.now().setZone(options?.inputTimezone ?? DEFAULT_TIMEZONE).startOf('day');
-  return target.valueOf() < today.valueOf();
+  const today = DateTime.now(target.timezone).startOf('day');
+  return target.lt(today);
 }
 
 /**
@@ -316,8 +267,8 @@ export function isPastDate(value: DateInput, options?: ParseDateOptions): boolea
  * @returns {boolean}
  */
 export function isPastDateTime(value: DateInput, options?: ParseDateOptions): boolean {
-  const target = toDateTime(value, options);
-  return target != null && target.valueOf() < Date.now();
+  const target = DateTime.parse(value, options);
+  return target != null && target.toMillis() < Date.now();
 }
 
 /**
@@ -332,14 +283,12 @@ export function isPastDateTime(value: DateInput, options?: ParseDateOptions): bo
  * @returns {number}
  */
 export function diff(date1: DateInput, date2: DateInput, unit: TimeUnit, options?: ParseDateOptions): number {
-  const d1 = toDateTime(date1, options);
-  const d2 = toDateTime(date2, options);
+  const d1 = DateTime.parse(date1, options);
+  const d2 = DateTime.parse(date2, options);
   if (!d1 || !d2) {
     return NaN;
   }
-  // 'days' → 'day' のように切り捨ての単位にする
-  const dateUnit = unit.slice(0, -1) as DateTimeUnit;
-  return d1.startOf(dateUnit).diff(d2.startOf(dateUnit), unit).get(unit);
+  return d1.diff(d2, unit);
 }
 
 /**
@@ -349,9 +298,7 @@ export function diff(date1: DateInput, date2: DateInput, unit: TimeUnit, options
  * @returns {string}
  */
 export function currentTimestamp(timezone: string = DEFAULT_TIMEZONE): string {
-  const d = DateTime.now().setZone(timezone);
-  assertZone(d);
-  return d.toFormat(TIMESTAMP_FORMAT);
+  return DateTime.now(timezone).format(TIMESTAMP_FORMAT);
 }
 
 /**
@@ -379,22 +326,6 @@ export function convertExcelDateSerialToUnixTimeSerial(excelDateSerial: number, 
 }
 
 /**
- * 期間の値を別の単位に換算する
- * 月と年は固定長(1か月 = 30日、1年 = 365日)として換算する
- *
- * @example
- *   convertTimeUnit(1, 'hours', 'milliseconds');   // 3600000
- *
- * @param {number} value
- * @param {TimeUnit} inputUnit
- * @param {TimeUnit} outputUnit
- * @returns {number}
- */
-export function convertTimeUnit(value: number, inputUnit: TimeUnit, outputUnit: TimeUnit): number {
-  return LuxonDuration.fromObject({ [inputUnit]: value }).as(outputUnit);
-}
-
-/**
  * timezone が at の時点で夏時間かどうかを返す
  * at を省略した場合は現在時刻で判定する。at が解釈できない場合は false を返す
  * タイムゾーンの指定が不正な場合は RangeError をスローする
@@ -404,12 +335,8 @@ export function convertTimeUnit(value: number, inputUnit: TimeUnit, outputUnit: 
  * @returns {boolean}
  */
 export function isInDST(timezone: string, at?: DateInput): boolean {
-  const d = at === undefined ? DateTime.now().setZone(timezone) : toDateTime(at)?.setZone(timezone);
-  if (d == null) {
-    return false;
-  }
-  assertZone(d);
-  return d.isInDST;
+  const d = at === undefined ? DateTime.now(timezone) : DateTime.parse(at)?.setZone(timezone);
+  return d?.isInDST ?? false;
 }
 
 /**
@@ -426,9 +353,8 @@ export function getTimezoneAbbr(timezone: string, options?: TimezoneAbbrOptions)
     return null;
   }
   if (definition.daylight) {
-    const d = DateTime.fromJSDate(options?.at ?? new Date(), { zone: timezone });
-    assertZone(d);
-    if (d.isInDST) {
+    const d = DateTime.parse(options?.at ?? new Date())?.setZone(timezone);
+    if (d?.isInDST) {
       return definition.daylight;
     }
   }

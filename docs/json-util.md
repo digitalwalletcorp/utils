@@ -13,9 +13,15 @@ JsonUtil.isJsonString('{"a":1}');                       // true
 A JavaScript `number` cannot represent integers beyond 2^53 exactly, so `JSON.parse` silently rounds values such as 64-bit IDs.
 `JsonUtil.parse` keeps such integers as strings, and `JsonUtil.stringify` writes `bigint` values as strings, so the digits survive a round trip.
 
+##### 📝 Types
+
+| Type | Definition | Description |
+| ---- | ---------- | ----------- |
+| `JsonReviverContext` | `{ source?: string; }` | The third argument passed to the `reviver` of `parse`. `source` is the primitive value as written in the JSON text. |
+
 ##### 📚 API Reference
 
-**`parse(source)`**
+**`parse(source, reviver?)`**
 
 Parses a JSON string.
 An integer outside the range of `Number.MIN_SAFE_INTEGER` to `Number.MAX_SAFE_INTEGER` is returned as a string with its original digits; any other number is returned as a `number`.
@@ -26,6 +32,18 @@ Throws a `SyntaxError` for invalid JSON, like `JSON.parse`.
 JsonUtil.parse('{"id":9223372036854775807,"count":3}'); // { id: '9223372036854775807', count: 3 }
 JsonUtil.parse('{"a":9007199254740991,"b":9007199254740992}'); // { a: 9007199254740991, b: '9007199254740992' }
 JsonUtil.parse('[1.5, "text", null]');                   // [1.5, 'text', null]
+```
+
+`reviver` works as in `JSON.parse` and receives each value after the conversion above.
+Its third argument, `context.source`, holds the value as written in the JSON text.
+For example, to keep every integer of 16 or more digits as a string:
+
+```ts
+JsonUtil.parse('{"a":9007199254740991,"b":1}', (key, value, context) => {
+  const literal = context?.source;
+  return typeof value === 'number' && literal && 15 < literal.length ? literal : value;
+});
+// { a: '9007199254740991', b: 1 }
 ```
 
 **`stringify(value, replacer?, space?, options?)`**

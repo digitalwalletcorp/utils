@@ -57,24 +57,33 @@ const toStyleString = (value: HtmlStyleValue): string => {
     .join('; ');
 };
 
+/** diffForWebの既定の文字色 */
+const DIFF_STYLES = {
+  added: 'color: var(--dwui-color-text-diff-added, light-dark(#006400, rgb(121, 227, 121)))',
+  removed: 'color: var(--dwui-color-text-diff-removed, light-dark(#ff0000, rgb(222, 109, 109)))',
+  same: 'color: var(--dwui-color-text-diff-same, light-dark(#838383, #808080))'
+};
+
 /**
- * 値をエスケープしたspanタグを返す
+ * 値をエスケープしたタグを返す
  *
+ * @param {string} tagName
  * @param {string} value
  * @param {HtmlTagOptions} [options]
+ * @param {string} [defaultStyle] optionsのstyleより前に出力するstyle
  * @returns {string}
  */
-const toSpan = (value: string, options?: HtmlTagOptions): string => {
+const toElement = (tagName: string, value: string, options?: HtmlTagOptions, defaultStyle?: string): string => {
   let attributes = '';
   const className = options?.class == null ? '' : toClassString(options.class);
   if (className) {
     attributes += ` class="${escapeHtml(className)}"`;
   }
-  const style = options?.style == null ? '' : toStyleString(options.style);
+  const style = [defaultStyle, options?.style == null ? '' : toStyleString(options.style)].filter(Boolean).join('; ');
   if (style) {
     attributes += ` style="${escapeHtml(style)}"`;
   }
-  return `<span${attributes}>${escapeHtml(value)}</span>`;
+  return `<${tagName}${attributes}>${escapeHtml(value)}</${tagName}>`;
 };
 
 /**
@@ -127,16 +136,16 @@ export function formatJsonStringForWeb(value: any, options?: FormatJsonStringOpt
 }
 
 /**
- * 文字列の中で一致したワードをspanタグで囲んだHTML文字列を返す
+ * 文字列の中で一致したワードをmarkタグで囲んだHTML文字列を返す
  * オプションのhtmlにより、入力文字列がHTMLなのかプレーンテキストなのかを指定可能
  *
  * 例)
  * HtmlUtil.highlightWord('This is a test message', 'test', { class: 'highlight' });
- * → 'This is a <span class="highlight">test</span> message'
+ * → 'This is a <mark class="highlight">test</mark> message'
  *
  * @param {string | null | undefined} value
  * @param {string | null | undefined} word
- * @param {*} [options] spanタグに付与するclass, styleのほか、以下を指定できる
+ * @param {*} [options] markタグに付与するclass, styleのほか、以下を指定できる
  *   ├ class string | string[] | Record<string, boolean>
  *   ├ style string | Record<string, string | number>
  *   ├ caseInsensitive boolean trueを指定した場合、大文字小文字を区別しない
@@ -165,7 +174,7 @@ export function highlightWord(
   // キャプチャグループで分割すると、奇数番目の要素が一致した部分になる
   const highlight = (text: string): string => text
     .split(regex)
-    .map((part, i) => i % 2 === 0 ? toHtml(part) : toSpan(part, options))
+    .map((part, i) => i % 2 === 0 ? toHtml(part) : toElement('mark', part, options))
     .join('');
 
   if (!options?.html) {
@@ -181,7 +190,8 @@ export function highlightWord(
 
 /**
  * 文字列を1文字ずつ比較し、差分をspanタグで囲んだHTML文字列を返す
- * 追加・削除・一致の部分ごとに、spanタグに付与するclass, styleを指定できる
+ * 追加・削除・一致の部分ごとに既定の文字色を持つ。文字色はCSS変数(--dwui-color-text-diff-added / --dwui-color-text-diff-removed / --dwui-color-text-diff-same)で変更できる
+ * 追加・削除・一致の部分ごとに、spanタグに付与するclass, styleを指定できる。styleは既定の文字色より後に出力する
  * 入力文字列はプレーンなテキストであるとみなす
  * 出力される文字列は、diffで埋め込まれるHTMLタグ以外はHTMLエスケープされ、HTMLセーフな文字列となる
  *
@@ -204,11 +214,11 @@ export function diffForWeb(text1: string | null | undefined, text2: string | nul
   let html = '';
   for (const change of changes) {
     if (change.added) {
-      html += toSpan(change.value, options?.added);
+      html += toElement('span', change.value, options?.added, DIFF_STYLES.added);
     } else if (change.removed) {
-      html += toSpan(change.value, options?.removed);
+      html += toElement('span', change.value, options?.removed, DIFF_STYLES.removed);
     } else {
-      html += toSpan(change.value, options?.same);
+      html += toElement('span', change.value, options?.same, DIFF_STYLES.same);
     }
   }
   return html;

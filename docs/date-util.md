@@ -12,7 +12,7 @@ DateUtil.diff('2026-03-01', '2026-01-01', 'months');             // 2
 ```
 
 * **Functions:** Provides date parsing, formatting, comparison, and timezone conversions.
-* **Input:** Accepts `DateInput` (ISO 8601 string, formatted string, `Date`, or Unix timestamp in ms).
+* **Input:** Accepts `DateInput` (ISO 8601 string, formatted string, `Date`, Unix timestamp in ms, or [`DateTime`](https://github.com/digitalwalletcorp/utils/blob/main/docs/date-time.md)).
 * **Timezones:** Uses IANA names (e.g. `'Asia/Tokyo'`), defaulting to `'UTC'`.
 * **Error handling:** Throws a `RangeError` if an unknown timezone name is provided.
 
@@ -20,9 +20,9 @@ DateUtil.diff('2026-03-01', '2026-01-01', 'months');             // 2
 
 | Type | Definition | Description |
 | ---- | ---------- | ----------- |
-| `DateInput` | `string \| Date \| number \| null \| undefined` | A value that can be interpreted as a date and time. |
+| `DateInput` | `string \| Date \| number \| DateTime \| null \| undefined` | A value that can be interpreted as a date and time. |
 | `DateUnit` | `'year' \| 'quarter' \| 'month' \| 'week' \| 'day' \| 'hour' \| 'minute' \| 'second' \| 'millisecond'` | A unit for `startOf` / `endOf`. |
-| `TimeUnit` | `'milliseconds' \| 'seconds' \| 'minutes' \| 'hours' \| 'days' \| 'months' \| 'years'` | A unit for durations. |
+| `TimeUnit` | `'milliseconds' \| 'seconds' \| 'minutes' \| 'hours' \| 'days' \| 'months' \| 'years'` | A unit for `diff`. |
 | `Duration` | `{ years?: number; quarters?: number; months?: number; weeks?: number; days?: number; hours?: number; minutes?: number; seconds?: number; milliseconds?: number; }` | An amount of time to add. Negative values subtract. |
 | `TimezoneAbbreviation` | `{ standard: string; daylight?: string; }` | Abbreviations for standard time and daylight saving time. |
 | `TimezoneAbbreviations` | `Record<string, TimezoneAbbreviation>` | Abbreviations keyed by IANA time zone name. |
@@ -41,9 +41,13 @@ DateUtil.diff('2026-03-01', '2026-01-01', 'months');             // 2
 | `EEE` | `Fri` | `ZZ` | `+09:00` |
 | `'T'` | `T` | `ZZZZ` | `GMT+9` |
 
+Month and weekday names are in English unless `locale` is given.
+
 ```ts
 DateUtil.formatDate('2026-01-02T00:05:07.123Z', { outputFormat: `yyyy-MM-dd'T'HH:mm:ss.SSSZZ`, outputTimezone: 'Asia/Tokyo' });
 // '2026-01-02T09:05:07.123+09:00'
+DateUtil.formatDate('2026-01-02', { outputFormat: 'MMMM', locale: 'fr' });
+// 'janvier'
 ```
 
 ##### 📚 API Reference
@@ -52,6 +56,7 @@ DateUtil.formatDate('2026-01-02T00:05:07.123Z', { outputFormat: `yyyy-MM-dd'T'HH
 
 Interprets a value as a date and time and returns a `Date`.
 Returns `null` when the value is `null`, `undefined`, `''`, or an invalid date (e.g. `'abc'`, `'2026-02-30'`).
+A `DateTime` is handled in its own time zone unless `inputTimezone` is given.
 
 | Option | Type | Description |
 | ------ | ---- | ----------- |
@@ -60,6 +65,7 @@ Returns `null` when the value is `null`, `undefined`, `''`, or an invalid date (
 | `duration` | `Duration` | Amount of time to add after parsing. Applied before `startOf` / `endOf`. |
 | `startOf` | `DateUnit` | Moves to the start of the unit in `inputTimezone` (e.g. `'month'` gives the 1st at 00:00:00.000). |
 | `endOf` | `DateUnit` | Moves to the end of the unit in `inputTimezone` (e.g. `'month'` gives the last day at 23:59:59.999). |
+| `locale` | `string` | Locale for month and weekday names in `inputFormat` and `outputFormat`. Default: `'en-US'`. |
 
 ```ts
 DateUtil.parseDate('2026-01-02T03:04:05Z');                                              // Date (2026-01-02T03:04:05.000Z)
@@ -167,19 +173,6 @@ Excel serial numbers carry no time zone, so the value is read as UTC unless `off
 DateUtil.convertExcelDateSerialToUnixTimeSerial(45200);                 // 1696118400000 (2023-10-01T00:00:00Z)
 DateUtil.convertExcelDateSerialToUnixTimeSerial(45200, { offset: 9 });  // 1696086000000 (2023-10-01T00:00:00+09:00)
 ```
-
-**`convertTimeUnit(value, inputUnit, outputUnit)`**
-
-Converts an amount of time from one `TimeUnit` to another.
-
-```ts
-DateUtil.convertTimeUnit(1, 'hours', 'milliseconds'); // 3600000
-DateUtil.convertTimeUnit(90, 'seconds', 'minutes');   // 1.5
-DateUtil.convertTimeUnit(1, 'months', 'days');        // 30
-```
-
-> **⚠️ Note**
-> Months and years are converted as fixed lengths: 1 month = 30 days, 1 year = 365 days.
 
 **`isInDST(timezone, at?)`**
 

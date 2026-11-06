@@ -6,7 +6,7 @@ HTML content transformation and sanitization.
 import { HtmlUtil } from '@digitalwalletcorp/utils';
 
 HtmlUtil.formatStringForWeb('Hello\nWorld');                               // 'Hello<br>World'
-HtmlUtil.highlightWord('This is a test', 'test', { class: 'highlight' }); // 'This is a <span class="highlight">test</span>'
+HtmlUtil.highlightWord('This is a test', 'test', { class: 'highlight' }); // 'This is a <mark class="highlight">test</mark>'
 ```
 
 ##### 📝 Types
@@ -48,35 +48,43 @@ HtmlUtil.formatJsonStringForWeb('{"a":1}', { spaces: 0 });                // '{&
 
 **`highlightWord(value, word, options?)`**
 
-Wraps matched words in a `<span>` tag. Unless `html` is `true`, the entire string, including unmatched parts, is HTML-escaped.
+Wraps matched words in a `<mark>` tag. Unless `html` is `true`, the entire string, including unmatched parts, is HTML-escaped.
 
 | Option | Type | Description |
 | ------ | ---- | ----------- |
 | `caseInsensitive` | `boolean` | If `true`, ignores case. |
-| `class` | `HtmlClassValue` | Attributes for the `<span>` tag. |
-| `style` | `HtmlStyleValue` | Attributes for the `<span>` tag. |
+| `class` | `HtmlClassValue` | Attributes for the `<mark>` tag. |
+| `style` | `HtmlStyleValue` | Attributes for the `<mark>` tag. |
 | `html` | `boolean` | If `true`, treats the input as HTML. Tags are kept, and only the text between them is highlighted. |
 
 ```ts
 // Basic usage
 HtmlUtil.highlightWord('This is a test', 'test', { class: 'hl' });
-// 'This is a <span class="hl">test</span>'
+// 'This is a <mark class="hl">test</mark>'
 
 // Flexible class and style objects
 HtmlUtil.highlightWord('abc', 'b', {
   class: ['x', 'y'],
   style: { backgroundColor: 'red', fontWeight: 700 }
 });
-// 'a<span class="x y" style="background-color: red; font-weight: 700">b</span>c'
+// 'a<mark class="x y" style="background-color: red; font-weight: 700">b</mark>c'
 
 // Highlighting within HTML content
 HtmlUtil.highlightWord('<b>bold</b> text', 'text', { html: true, class: 'hl' });
-// '<b>bold</b> <span class="hl">text</span>'
+// '<b>bold</b> <mark class="hl">text</mark>'
 ```
 
 **`diffForWeb(text1, text2, options?)`**
 
 Compares two strings character by character and returns an HTML string with differences wrapped in `<span>` tags.
+Added, removed and unchanged characters each have a default text color.
+To change the colors, set the CSS custom properties below.
+
+| CSS custom property | Applies to |
+| ------------------- | ---------- |
+| `--dwui-color-text-diff-added` | Added characters |
+| `--dwui-color-text-diff-removed` | Removed characters |
+| `--dwui-color-text-diff-same` | Unchanged characters |
 
 | Option | Type | Description |
 | ------ | ---- | ----------- |
@@ -85,13 +93,21 @@ Compares two strings character by character and returns an HTML string with diff
 | `removed` | `HtmlTagOptions` | Tag options (`class`, `style`) for removed characters. |
 | `same` | `HtmlTagOptions` | Tag options (`class`, `style`) for unchanged characters. |
 
-```ts
-const options = {
-  added: { class: 'added' },
-  removed: { class: 'removed' },
-  same: { class: 'same' }
-};
+A `style` option takes precedence over the default color.
 
-HtmlUtil.diffForWeb('abc', 'abd', options);
-// '<span class="same">ab</span><span class="removed">c</span><span class="added">d</span>'
+```ts
+element.innerHTML = HtmlUtil.diffForWeb('abc', 'abd');
+// 'ab' is shown as unchanged, 'c' as removed and 'd' as added, each in its default color.
+
+HtmlUtil.diffForWeb('abc', 'abd', {
+  added: { style: { fontWeight: 700 } }
+});
+// The added 'd' is also shown in bold.
+```
+
+```css
+:root {
+  --dwui-color-text-diff-added: #1a7f37;
+  --dwui-color-text-diff-removed: #cf222e;
+}
 ```

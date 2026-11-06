@@ -91,40 +91,40 @@ describe('@/html-util.ts', () => {
   describe('highlightWord', () => {
 
     describe('htmlにfalseを指定、またはhtmlを指定しない場合', () => {
-      it('一致したワードをすべてspanタグで囲むこと', () => {
+      it('一致したワードをすべてmarkタグで囲むこと', () => {
         expect(HtmlUtil.highlightWord('test is a test', 'test', { class: 'hl' }))
-          .toBe('<span class="hl">test</span> is a <span class="hl">test</span>');
+          .toBe('<mark class="hl">test</mark> is a <mark class="hl">test</mark>');
       });
       it('caseInsensitiveを指定した場合は大文字小文字を区別しないこと', () => {
         expect(HtmlUtil.highlightWord('This Is', 'is', { caseInsensitive: true }))
-          .toBe('Th<span>is</span> <span>Is</span>');
+          .toBe('Th<mark>is</mark> <mark>Is</mark>');
         expect(HtmlUtil.highlightWord('This Is', 'is'))
-          .toBe('Th<span>is</span> Is');
+          .toBe('Th<mark>is</mark> Is');
       });
       it('一致した部分と一致しない部分の両方をHTMLエスケープすること', () => {
         expect(HtmlUtil.highlightWord('<b>a&b</b>', 'a&b'))
-          .toBe('&lt;b&gt;<span>a&amp;b</span>&lt;/b&gt;');
+          .toBe('&lt;b&gt;<mark>a&amp;b</mark>&lt;/b&gt;');
       });
       it('ワードに含まれる正規表現の記号は文字として扱うこと', () => {
-        expect(HtmlUtil.highlightWord('a.b a-b axb (a|b)', 'a.b')).toBe('<span>a.b</span> a-b axb (a|b)');
-        expect(HtmlUtil.highlightWord('a-b', 'a-b')).toBe('<span>a-b</span>');
-        expect(HtmlUtil.highlightWord('(a|b)', '(a|b)')).toBe('<span>(a|b)</span>');
+        expect(HtmlUtil.highlightWord('a.b a-b axb (a|b)', 'a.b')).toBe('<mark>a.b</mark> a-b axb (a|b)');
+        expect(HtmlUtil.highlightWord('a-b', 'a-b')).toBe('<mark>a-b</mark>');
+        expect(HtmlUtil.highlightWord('(a|b)', '(a|b)')).toBe('<mark>(a|b)</mark>');
       });
       it('classとstyleを属性としてエスケープして付与すること', () => {
         expect(HtmlUtil.highlightWord('abc', 'b', {
           class: 'x"y',
           style: 'color: red; content: \'<\''
-        })).toBe('a<span class="x&quot;y" style="color: red; content: &#39;&lt;&#39;">b</span>c');
+        })).toBe('a<mark class="x&quot;y" style="color: red; content: &#39;&lt;&#39;">b</mark>c');
       });
       it('classに配列・Recordを指定できること', () => {
-        expect(HtmlUtil.highlightWord('abc', 'b', { class: ['x', '', 'y'] })).toBe('a<span class="x y">b</span>c');
+        expect(HtmlUtil.highlightWord('abc', 'b', { class: ['x', '', 'y'] })).toBe('a<mark class="x y">b</mark>c');
         expect(HtmlUtil.highlightWord('abc', 'b', {
           class: {
             x: true,
             y: false,
             z: true
           }
-        })).toBe('a<span class="x z">b</span>c');
+        })).toBe('a<mark class="x z">b</mark>c');
       });
       it('styleにRecordを指定した場合はキーをケバブケースに変換すること', () => {
         expect(HtmlUtil.highlightWord('abc', 'b', {
@@ -133,13 +133,13 @@ describe('@/html-util.ts', () => {
             fontWeight: 700,
             '--hl-color': '#ffffff'
           }
-        })).toBe('a<span style="background-color: red; font-weight: 700; --hl-color: #ffffff">b</span>c');
+        })).toBe('a<mark style="background-color: red; font-weight: 700; --hl-color: #ffffff">b</mark>c');
       });
       it('class, styleが空の場合は属性を付与しないこと', () => {
         expect(HtmlUtil.highlightWord('abc', 'b', {
           class: [],
           style: {}
-        })).toBe('a<span>b</span>c');
+        })).toBe('a<mark>b</mark>c');
       });
       it('ワードが空の場合はエスケープした文字列を返すこと', () => {
         expect(HtmlUtil.highlightWord('<a>', '')).toBe('&lt;a&gt;');
@@ -152,16 +152,16 @@ describe('@/html-util.ts', () => {
       });
       it('タグや文字参照もテキストとして扱い、一致させること', () => {
         expect(HtmlUtil.highlightWord('<b>abc</b>', 'b'))
-          .toBe('&lt;<span>b</span>&gt;a<span>b</span>c&lt;/<span>b</span>&gt;');
+          .toBe('&lt;<mark>b</mark>&gt;a<mark>b</mark>c&lt;/<mark>b</mark>&gt;');
         expect(HtmlUtil.highlightWord('a&amp;b', 'amp'))
-          .toBe('a&amp;<span>amp</span>;b');
+          .toBe('a&amp;<mark>amp</mark>;b');
       });
       it('falseを指定した場合はテキストとしてエスケープすること', () => {
         expect(HtmlUtil.highlightWord('<b>a</b>', 'a', { html: false }))
-          .toBe('&lt;b&gt;<span>a</span>&lt;/b&gt;');
+          .toBe('&lt;b&gt;<mark>a</mark>&lt;/b&gt;');
       });
-      it('一致するワードが文字列全体の場合もspanタグで囲むこと', () => {
-        expect(HtmlUtil.highlightWord('test', 'test')).toBe('<span>test</span>');
+      it('一致するワードが文字列全体の場合もmarkタグで囲むこと', () => {
+        expect(HtmlUtil.highlightWord('test', 'test')).toBe('<mark>test</mark>');
       });
     });
 
@@ -171,29 +171,29 @@ describe('@/html-util.ts', () => {
           'ここが<a href="https://example.com">リンク先</a>です。株式会社EXAMPLEです。',
           'example',
           { html: true, caseInsensitive: true }
-        )).toBe('ここが<a href="https://example.com">リンク先</a>です。株式会社<span>EXAMPLE</span>です。');
+        )).toBe('ここが<a href="https://example.com">リンク先</a>です。株式会社<mark>EXAMPLE</mark>です。');
       });
       it('タグ名・属性名・属性値には一致させないこと', () => {
         expect(HtmlUtil.highlightWord('<b>abc</b>', 'b', { html: true, class: 'hl' }))
-          .toBe('<b>a<span class="hl">b</span>c</b>');
+          .toBe('<b>a<mark class="hl">b</mark>c</b>');
         expect(HtmlUtil.highlightWord('<BR/>test<img src="test.png" alt="test">', 'test', { html: true }))
-          .toBe('<BR/><span>test</span><img src="test.png" alt="test">');
+          .toBe('<BR/><mark>test</mark><img src="test.png" alt="test">');
       });
       it('文字参照には一致させないこと', () => {
         expect(HtmlUtil.highlightWord('amp &amp;', 'amp', { html: true }))
-          .toBe('<span>amp</span> &amp;');
+          .toBe('<mark>amp</mark> &amp;');
         expect(HtmlUtil.highlightWord('39 &#39; &#x27; &#X27;', '27', { html: true }))
           .toBe('39 &#39; &#x27; &#X27;');
       });
       it('コメントを保持し、コメント内の語には一致させないこと', () => {
         expect(HtmlUtil.highlightWord('<!-- a > test -->test', 'test', { html: true }))
-          .toBe('<!-- a > test --><span>test</span>');
+          .toBe('<!-- a > test --><mark>test</mark>');
       });
       it('一致しない部分はエスケープせず、一致した部分はエスケープすること', () => {
         expect(HtmlUtil.highlightWord('say "hi"', '"hi"', { html: true }))
-          .toBe('say <span>&quot;hi&quot;</span>');
+          .toBe('say <mark>&quot;hi&quot;</mark>');
         expect(HtmlUtil.highlightWord('"a" b', 'b', { html: true }))
-          .toBe('"a" <span>b</span>');
+          .toBe('"a" <mark>b</mark>');
       });
       it('タグや文字参照をまたぐ語には一致しないこと', () => {
         expect(HtmlUtil.highlightWord('EX<b>AMPLE</b>', 'EXAMPLE', { html: true }))
@@ -219,41 +219,49 @@ describe('@/html-util.ts', () => {
           '<a title="hello world">hello world</a>',
           'world',
           { html: true }
-        )).toBe('<a title="hello world">hello <span>world</span></a>');
+        )).toBe('<a title="hello world">hello <mark>world</mark></a>');
       });
       it('文字参照で表現されたタグもHTMLタグとして扱わず、テキスト部分をハイライトすること', () => {
         expect(HtmlUtil.highlightWord('&lt;script&gt;', 'script', { html: true }))
-          .toBe('&lt;<span>script</span>&gt;');
+          .toBe('&lt;<mark>script</mark>&gt;');
       });
     });
   });
 
   describe('diffForWeb', () => {
-    const options = {
-      added: { class: 'added' },
-      removed: { class: 'removed' },
-      same: { class: 'same' }
-    };
-    it('追加・削除・一致の部分ごとにspanタグで囲むこと', () => {
-      expect(HtmlUtil.diffForWeb('abc', 'abd', options))
-        .toBe('<span class="same">ab</span><span class="removed">c</span><span class="added">d</span>');
+    const added = 'color: var(--dwui-color-text-diff-added, light-dark(#006400, rgb(121, 227, 121)))';
+    const removed = 'color: var(--dwui-color-text-diff-removed, light-dark(#ff0000, rgb(222, 109, 109)))';
+    const same = 'color: var(--dwui-color-text-diff-same, light-dark(#838383, #808080))';
+    it('追加・削除・一致の部分ごとに既定の文字色を持つspanタグで囲むこと', () => {
+      expect(HtmlUtil.diffForWeb('abc', 'abd'))
+        .toBe(`<span style="${same}">ab</span><span style="${removed}">c</span><span style="${added}">d</span>`);
     });
     it('差分をHTMLエスケープすること', () => {
-      expect(HtmlUtil.diffForWeb('<i>', '<b>', options))
-        .toBe('<span class="same">&lt;</span><span class="removed">i</span><span class="added">b</span><span class="same">&gt;</span>');
+      expect(HtmlUtil.diffForWeb('<i>', '<b>'))
+        .toBe(`<span style="${same}">&lt;</span><span style="${removed}">i</span><span style="${added}">b</span><span style="${same}">&gt;</span>`);
     });
     it('ignoreCaseを指定した場合は大文字小文字を区別しないこと', () => {
-      expect(HtmlUtil.diffForWeb('ABC', 'abc', {
-        ...options,
-        ignoreCase: true
-      })).toBe('<span class="same">abc</span>');
+      expect(HtmlUtil.diffForWeb('ABC', 'abc', { ignoreCase: true })).toBe(`<span style="${same}">abc</span>`);
     });
-    it('オプションを指定しない場合は属性の無いspanタグで囲むこと', () => {
-      expect(HtmlUtil.diffForWeb('a', 'b')).toBe('<span>a</span><span>b</span>');
+    it('classを指定した場合は既定の文字色とあわせて付与すること', () => {
+      expect(HtmlUtil.diffForWeb('a', 'b', {
+        added: { class: 'added' },
+        removed: { class: 'removed' }
+      })).toBe(`<span class="removed" style="${removed}">a</span><span class="added" style="${added}">b</span>`);
+    });
+    it('styleを指定した場合は既定の文字色より後に出力すること', () => {
+      expect(HtmlUtil.diffForWeb('a', 'a', {
+        same: {
+          style: {
+            color: 'blue',
+            fontWeight: 700
+          }
+        }
+      })).toBe(`<span style="${same}; color: blue; font-weight: 700">a</span>`);
     });
     it('null, undefinedは空文字として比較すること', () => {
-      expect(HtmlUtil.diffForWeb(null, 'a', options)).toBe('<span class="added">a</span>');
-      expect(HtmlUtil.diffForWeb('a', undefined, options)).toBe('<span class="removed">a</span>');
+      expect(HtmlUtil.diffForWeb(null, 'a')).toBe(`<span style="${added}">a</span>`);
+      expect(HtmlUtil.diffForWeb('a', undefined)).toBe(`<span style="${removed}">a</span>`);
       expect(HtmlUtil.diffForWeb(null, undefined)).toBe('');
     });
   });
