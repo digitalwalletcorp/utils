@@ -64,6 +64,9 @@ const DIFF_STYLES = {
   same: 'color: var(--dwui-color-text-diff-same, light-dark(#838383, #808080))'
 };
 
+/** highlightWordの既定の背景色・文字色。markタグのブラウザ標準の色をフォールバックにする */
+const HIGHLIGHT_STYLE = 'background: var(--dwui-background-highlight, Mark); color: var(--dwui-color-text-highlight, MarkText)';
+
 /**
  * 値をエスケープしたタグを返す
  *
@@ -137,11 +140,13 @@ export function formatJsonStringForWeb(value: any, options?: FormatJsonStringOpt
 
 /**
  * 文字列の中で一致したワードをmarkタグで囲んだHTML文字列を返す
+ * markタグは既定の背景色・文字色を持つ。色はCSS変数(--dwui-background-highlight / --dwui-color-text-highlight)で変更できる
+ * styleは既定の背景色・文字色より後に出力する
  * オプションのhtmlにより、入力文字列がHTMLなのかプレーンテキストなのかを指定可能
  *
  * 例)
  * HtmlUtil.highlightWord('This is a test message', 'test', { class: 'highlight' });
- * → 'This is a <mark class="highlight">test</mark> message'
+ * → 'This is a <mark class="highlight" style="background: var(--dwui-background-highlight, Mark); color: var(--dwui-color-text-highlight, MarkText)">test</mark> message'
  *
  * @param {string | null | undefined} value
  * @param {string | null | undefined} word
@@ -174,7 +179,7 @@ export function highlightWord(
   // キャプチャグループで分割すると、奇数番目の要素が一致した部分になる
   const highlight = (text: string): string => text
     .split(regex)
-    .map((part, i) => i % 2 === 0 ? toHtml(part) : toElement('mark', part, options))
+    .map((part, i) => i % 2 === 0 ? toHtml(part) : toElement('mark', part, options, HIGHLIGHT_STYLE))
     .join('');
 
   if (!options?.html) {

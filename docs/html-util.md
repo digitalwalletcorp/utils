@@ -5,8 +5,8 @@ HTML content transformation and sanitization.
 ```ts
 import { HtmlUtil } from '@digitalwalletcorp/utils';
 
-HtmlUtil.formatStringForWeb('Hello\nWorld');                               // 'Hello<br>World'
-HtmlUtil.highlightWord('This is a test', 'test', { class: 'highlight' }); // 'This is a <mark class="highlight">test</mark>'
+HtmlUtil.formatStringForWeb('Hello\nWorld');      // 'Hello<br>World'
+HtmlUtil.highlightWord('This is a test', 'test'); // 'This is a <mark style="...">test</mark>'
 ```
 
 ##### 📝 Types
@@ -49,6 +49,13 @@ HtmlUtil.formatJsonStringForWeb('{"a":1}', { spaces: 0 });                // '{&
 **`highlightWord(value, word, options?)`**
 
 Wraps matched words in a `<mark>` tag. Unless `html` is `true`, the entire string, including unmatched parts, is HTML-escaped.
+Matched words are given default background and text colors, based on the browser's highlight theme.
+To change the colors, set the CSS custom properties below.
+
+| CSS custom property | Applies to |
+| ------------------- | ---------- |
+| `--dwui-background-highlight` | Background of matched words |
+| `--dwui-color-text-highlight` | Text color of matched words |
 
 | Option | Type | Description |
 | ------ | ---- | ----------- |
@@ -57,21 +64,26 @@ Wraps matched words in a `<mark>` tag. Unless `html` is `true`, the entire strin
 | `style` | `HtmlStyleValue` | Attributes for the `<mark>` tag. |
 | `html` | `boolean` | If `true`, treats the input as HTML. Tags are kept, and only the text between them is highlighted. |
 
-```ts
-// Basic usage
-HtmlUtil.highlightWord('This is a test', 'test', { class: 'hl' });
-// 'This is a <mark class="hl">test</mark>'
+A `style` option takes precedence over the default colors.
 
-// Flexible class and style objects
+```ts
+HtmlUtil.highlightWord('This is a test', 'test');
+// 'This is a <mark style="...">test</mark>'
+
 HtmlUtil.highlightWord('abc', 'b', {
   class: ['x', 'y'],
-  style: { backgroundColor: 'red', fontWeight: 700 }
+  style: { fontWeight: 700 }
 });
-// 'a<mark class="x y" style="background-color: red; font-weight: 700">b</mark>c'
+// 'a<mark class="x y" style="...; font-weight: 700">b</mark>c'
 
-// Highlighting within HTML content
-HtmlUtil.highlightWord('<b>bold</b> text', 'text', { html: true, class: 'hl' });
-// '<b>bold</b> <mark class="hl">text</mark>'
+HtmlUtil.highlightWord('<b>bold</b> text', 'text', { html: true });
+// '<b>bold</b> <mark style="...">text</mark>'
+```
+
+```css
+:root {
+  --dwui-background-highlight: #fff8c5;
+}
 ```
 
 **`diffForWeb(text1, text2, options?)`**
