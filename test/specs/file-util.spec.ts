@@ -99,6 +99,14 @@ describe('@/file-util.ts', () => {
       expect(FileUtil.base64ToDataURL(toBase64(PDF), 'text/plain')).toBe(`data:text/plain;base64,${toBase64(PDF)}`);
       expect(FileUtil.base64ToDataURL('')).toBe('');
     });
+    it('base64ToBlobはMIMEタイプを省略すると判定し、判定できない場合はtypeを空にすること', async () => {
+      const blob = FileUtil.base64ToBlob(toBase64(PDF));
+      expect(blob.type).toBe('application/pdf');
+      expect(new Uint8Array(await blob.arrayBuffer())).toEqual(new Uint8Array(PDF));
+      expect(FileUtil.base64ToBlob(toBase64(PDF), 'text/plain').type).toBe('text/plain');
+      expect(FileUtil.base64ToBlob('QUJD').type).toBe('');
+      expect(FileUtil.base64ToBlob('').size).toBe(0);
+    });
     it('base64ToArrayBuffer / arrayBufferToBase64 が往復すること', () => {
       const bytes = new Uint8Array(1024);
       globalThis.crypto.getRandomValues(bytes);

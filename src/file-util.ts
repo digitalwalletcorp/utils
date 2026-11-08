@@ -187,6 +187,19 @@ export function base64ToArrayBuffer(base64: string): ArrayBuffer {
 }
 
 /**
+ * base64 データを Blob に変換する
+ * MIME タイプを省略した場合はデータの先頭バイトから判定する。判定できない場合は type が空の Blob になる
+ *
+ * @param {string} base64
+ * @param {string} [mimeType]
+ * @returns {Blob}
+ */
+export function base64ToBlob(base64: string, mimeType?: string): Blob {
+  const buffer = base64ToArrayBuffer(base64);
+  return new Blob([buffer], { type: mimeType || analyzeFileType(buffer)?.mime || '' });
+}
+
+/**
  * DataURL から base64 データを取り出す
  *
  * @param {string} dataURL

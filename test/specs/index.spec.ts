@@ -47,7 +47,7 @@ describe('@/index.ts', () => {
   it('FileUtilとして公開され、内部の関数を公開していないこと', () => {
     expect(FileUtil.createDataURL('abc', 'image/png')).toBe('data:image/png;base64,abc');
     expect(Object.keys(FileUtil).sort()).toEqual([
-      'analyzeFileType', 'arrayBufferToBase64', 'arrayBufferToDataURL', 'base64ToArrayBuffer', 'base64ToDataURL', 'calcSize', 'convertUTF16withBOM',
+      'analyzeFileType', 'arrayBufferToBase64', 'arrayBufferToDataURL', 'base64ToArrayBuffer', 'base64ToBlob', 'base64ToDataURL', 'calcSize', 'convertUTF16withBOM',
       'createDataURL', 'dataURLToArrayBuffer', 'dataURLToBase64', 'parseDataURL', 'readAsArrayBuffer', 'readAsDataURL', 'sanitizeFileName'
     ]);
   });

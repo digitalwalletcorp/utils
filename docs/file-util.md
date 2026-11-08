@@ -61,15 +61,19 @@ await FileUtil.readAsArrayBuffer('data:text/plain;base64,QUJD');       // ArrayB
 await FileUtil.readAsArrayBuffer(file);                                 // ArrayBuffer with the file contents
 ```
 
-**`base64ToDataURL(base64, mimeType?)` / `base64ToArrayBuffer(base64)`**
+**`base64ToDataURL(base64, mimeType?)` / `base64ToArrayBuffer(base64)` / `base64ToBlob(base64, mimeType?)`**
 
 Convert base64 data. `base64ToDataURL` detects the MIME type when `mimeType` is omitted, and returns an empty string as is.
+`base64ToBlob` also detects the MIME type when `mimeType` is omitted. If the type cannot be detected, the `type` of the Blob is empty.
 
 ```ts
 FileUtil.base64ToDataURL('iVBORw0KGgo=');                    // 'data:image/png;base64,iVBORw0KGgo='
 FileUtil.base64ToDataURL('QUJD', 'text/plain');              // 'data:text/plain;base64,QUJD'
 FileUtil.base64ToDataURL('');                                // ''
 new Uint8Array(FileUtil.base64ToArrayBuffer('QUJD'));        // Uint8Array [65, 66, 67]
+FileUtil.base64ToBlob('iVBORw0KGgo=').type;                  // 'image/png'
+FileUtil.base64ToBlob('QUJD', 'text/plain').type;            // 'text/plain'
+FileUtil.base64ToBlob('QUJD').type;                          // ''
 ```
 
 **`dataURLToBase64(dataURL)` / `dataURLToArrayBuffer(dataURL)`**
