@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { DateTime } from '@/date-time';
+import { ZonedDateTime } from '@/zoned-date-time';
 
-const parse = (value: string, timezone: string = 'UTC'): DateTime => DateTime.parse(value, { inputTimezone: timezone }) as DateTime;
+const parse = (value: string, timezone: string = 'UTC'): ZonedDateTime => ZonedDateTime.parse(value, { inputTimezone: timezone }) as ZonedDateTime;
 
-describe('@/date-time.ts', () => {
+describe('@/zoned-date-time.ts', () => {
 
   afterEach(() => {
     vi.useRealTimers();
@@ -13,22 +13,22 @@ describe('@/date-time.ts', () => {
     it('現在時刻を指定したタイムゾーンで返すこと', () => {
       vi.useFakeTimers();
       vi.setSystemTime(new Date('2024-01-31T20:00:00Z'));
-      expect(DateTime.now().toISO()).toBe('2024-01-31T20:00:00.000Z');
-      expect(DateTime.now('Asia/Tokyo').toISO()).toBe('2024-02-01T05:00:00.000+09:00');
+      expect(ZonedDateTime.now().toISO()).toBe('2024-01-31T20:00:00.000Z');
+      expect(ZonedDateTime.now('Asia/Tokyo').toISO()).toBe('2024-02-01T05:00:00.000+09:00');
     });
     it('タイムゾーンの指定が不正な場合はRangeErrorをスローすること', () => {
-      expect(() => DateTime.now('Foo/Bar')).toThrow(RangeError);
+      expect(() => ZonedDateTime.now('Foo/Bar')).toThrow(RangeError);
     });
   });
 
   describe('parse', () => {
     it('ISO形式の文字列・Date・epochミリ秒を解釈すること', () => {
-      expect(DateTime.parse('2024-01-31T10:00:00Z')?.toISO()).toBe('2024-01-31T10:00:00.000Z');
-      expect(DateTime.parse(new Date('2024-01-31T10:00:00Z'))?.toISO()).toBe('2024-01-31T10:00:00.000Z');
-      expect(DateTime.parse(1706695200000)?.toISO()).toBe('2024-01-31T10:00:00.000Z');
+      expect(ZonedDateTime.parse('2024-01-31T10:00:00Z')?.toISO()).toBe('2024-01-31T10:00:00.000Z');
+      expect(ZonedDateTime.parse(new Date('2024-01-31T10:00:00Z'))?.toISO()).toBe('2024-01-31T10:00:00.000Z');
+      expect(ZonedDateTime.parse(1706695200000)?.toISO()).toBe('2024-01-31T10:00:00.000Z');
     });
     it('inputTimezoneのタイムゾーンを持つこと', () => {
-      const d = DateTime.parse('2024-01-31 10:00', {
+      const d = ZonedDateTime.parse('2024-01-31 10:00', {
         inputFormat: 'yyyy-MM-dd HH:mm',
         inputTimezone: 'Asia/Tokyo'
       });
@@ -40,39 +40,39 @@ describe('@/date-time.ts', () => {
         inputTimezone: 'Asia/Tokyo',
         duration: { days: 1 }
       };
-      expect(DateTime.parse('2024-01-31T10:00:00', {
+      expect(ZonedDateTime.parse('2024-01-31T10:00:00', {
         ...options,
         startOf: 'month'
       })?.toISO()).toBe('2024-02-01T00:00:00.000+09:00');
-      expect(DateTime.parse('2024-01-31T10:00:00', {
+      expect(ZonedDateTime.parse('2024-01-31T10:00:00', {
         ...options,
         endOf: 'month'
       })?.toISO()).toBe('2024-02-29T23:59:59.999+09:00');
     });
     it('localeで月名を解釈すること', () => {
-      expect(DateTime.parse('January 5, 2024', { inputFormat: 'LLLL d, yyyy' })?.toISO()).toBe('2024-01-05T00:00:00.000Z');
-      expect(DateTime.parse('janvier 5, 2024', {
+      expect(ZonedDateTime.parse('January 5, 2024', { inputFormat: 'LLLL d, yyyy' })?.toISO()).toBe('2024-01-05T00:00:00.000Z');
+      expect(ZonedDateTime.parse('janvier 5, 2024', {
         inputFormat: 'LLLL d, yyyy',
         locale: 'fr'
       })?.toISO()).toBe('2024-01-05T00:00:00.000Z');
     });
     it('DateTimeを渡した場合はinputTimezoneを省略するとタイムゾーンを引き継ぐこと', () => {
       const d = parse('2024-01-31T10:00:00', 'Asia/Tokyo');
-      expect(DateTime.parse(d)?.toISO()).toBe('2024-01-31T10:00:00.000+09:00');
-      expect(DateTime.parse(d, { inputTimezone: 'UTC' })?.toISO()).toBe('2024-01-31T01:00:00.000Z');
-      expect(DateTime.parse(d, { startOf: 'day' })?.toISO()).toBe('2024-01-31T00:00:00.000+09:00');
+      expect(ZonedDateTime.parse(d)?.toISO()).toBe('2024-01-31T10:00:00.000+09:00');
+      expect(ZonedDateTime.parse(d, { inputTimezone: 'UTC' })?.toISO()).toBe('2024-01-31T01:00:00.000Z');
+      expect(ZonedDateTime.parse(d, { startOf: 'day' })?.toISO()).toBe('2024-01-31T00:00:00.000+09:00');
     });
     it('解釈できない値はnullを返すこと', () => {
-      expect(DateTime.parse('abc')).toBeNull();
-      expect(DateTime.parse('2024-02-30')).toBeNull();
-      expect(DateTime.parse(NaN)).toBeNull();
-      expect(DateTime.parse(new Date('abc'))).toBeNull();
-      expect(DateTime.parse(null)).toBeNull();
-      expect(DateTime.parse(undefined)).toBeNull();
-      expect(DateTime.parse('')).toBeNull();
+      expect(ZonedDateTime.parse('abc')).toBeNull();
+      expect(ZonedDateTime.parse('2024-02-30')).toBeNull();
+      expect(ZonedDateTime.parse(NaN)).toBeNull();
+      expect(ZonedDateTime.parse(new Date('abc'))).toBeNull();
+      expect(ZonedDateTime.parse(null)).toBeNull();
+      expect(ZonedDateTime.parse(undefined)).toBeNull();
+      expect(ZonedDateTime.parse('')).toBeNull();
     });
     it('タイムゾーンの指定が不正な場合はRangeErrorをスローすること', () => {
-      expect(() => DateTime.parse('2024-01-31', { inputTimezone: 'Foo/Bar' })).toThrow(RangeError);
+      expect(() => ZonedDateTime.parse('2024-01-31', { inputTimezone: 'Foo/Bar' })).toThrow(RangeError);
     });
   });
 

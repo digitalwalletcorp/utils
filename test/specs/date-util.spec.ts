@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as DateUtil from '@/date-util';
-import { DateTime } from '@/date-time';
+import { ZonedDateTime } from '@/zoned-date-time';
 
 const iso = (date: Date | null): string | null => date?.toISOString() ?? null;
 
@@ -62,7 +62,7 @@ describe('@/date-util.ts', () => {
       expect(() => DateUtil.parseDate('2020-01-01', { inputTimezone: 'Nowhere/Nowhere' })).toThrowError(RangeError);
     });
     it('DateTimeはinputTimezoneを省略するとそのタイムゾーンで計算すること', () => {
-      const d = DateTime.parse('2020-01-01T05:30:35', { inputTimezone: 'Asia/Tokyo' });
+      const d = ZonedDateTime.parse('2020-01-01T05:30:35', { inputTimezone: 'Asia/Tokyo' });
       expect(iso(DateUtil.parseDate(d))).toBe('2019-12-31T20:30:35.000Z');
       expect(iso(DateUtil.parseDate(d, { startOf: 'day' }))).toBe('2019-12-31T15:00:00.000Z');
       expect(iso(DateUtil.parseDate(d, {
@@ -125,7 +125,7 @@ describe('@/date-util.ts', () => {
       })).toBe('2023-01-14');
     });
     it('DateTimeを書式化できること', () => {
-      const d = DateTime.parse('2023-01-14T22:54:00', { inputTimezone: 'Asia/Tokyo' });
+      const d = ZonedDateTime.parse('2023-01-14T22:54:00', { inputTimezone: 'Asia/Tokyo' });
       expect(DateUtil.formatDate(d)).toBe('2023-01-14T13:54:00.000Z');
       expect(DateUtil.formatDate(d, {
         outputFormat: 'yyyy/MM/dd HH:mm',
@@ -172,7 +172,7 @@ describe('@/date-util.ts', () => {
       expect(DateUtil.isBefore('20250501', '20250502', { inputFormat: 'yyyyMMdd', inputTimezone: 'Asia/Tokyo' })).toBe(true);
     });
     it('DateTimeと他の値を比較できること', () => {
-      const d = DateTime.parse('2025-05-01T09:00:00', { inputTimezone: 'Asia/Tokyo' });
+      const d = ZonedDateTime.parse('2025-05-01T09:00:00', { inputTimezone: 'Asia/Tokyo' });
       expect(DateUtil.isSame(d, earlier)).toBe(true);
       expect(DateUtil.isBefore(d, later)).toBe(true);
     });

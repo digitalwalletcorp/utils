@@ -12,7 +12,7 @@ DateUtil.diff('2026-03-01', '2026-01-01', 'months');             // 2
 ```
 
 * **Functions:** Provides date parsing, formatting, comparison, and timezone conversions.
-* **Input:** Accepts `DateInput` (ISO 8601 string, formatted string, `Date`, Unix timestamp in ms, or [`DateTime`](https://github.com/digitalwalletcorp/utils/blob/main/docs/date-time.md)).
+* **Input:** Accepts `DateInput` (ISO 8601 string, formatted string, `Date`, Unix timestamp in ms, or [`ZonedDateTime`](https://github.com/digitalwalletcorp/utils/blob/main/docs/zoned-date-time.md)).
 * **Timezones:** Uses IANA names (e.g. `'Asia/Tokyo'`), defaulting to `'UTC'`.
 * **Error handling:** Throws a `RangeError` if an unknown timezone name is provided.
 
@@ -20,7 +20,7 @@ DateUtil.diff('2026-03-01', '2026-01-01', 'months');             // 2
 
 | Type | Definition | Description |
 | ---- | ---------- | ----------- |
-| `DateInput` | `string \| Date \| number \| DateTime \| null \| undefined` | A value that can be interpreted as a date and time. |
+| `DateInput` | `string \| Date \| number \| ZonedDateTime \| null \| undefined` | A value that can be interpreted as a date and time. |
 | `DateUnit` | `'year' \| 'quarter' \| 'month' \| 'week' \| 'day' \| 'hour' \| 'minute' \| 'second' \| 'millisecond'` | A unit for `startOf` / `endOf`. |
 | `TimeUnit` | `'milliseconds' \| 'seconds' \| 'minutes' \| 'hours' \| 'days' \| 'months' \| 'years'` | A unit for `diff`. |
 | `Duration` | `{ years?: number; quarters?: number; months?: number; weeks?: number; days?: number; hours?: number; minutes?: number; seconds?: number; milliseconds?: number; }` | An amount of time to add. Negative values subtract. |
@@ -56,7 +56,7 @@ DateUtil.formatDate('2026-01-02', { outputFormat: 'MMMM', locale: 'fr' });
 
 Interprets a value as a date and time and returns a `Date`.
 Returns `null` when the value is `null`, `undefined`, `''`, or an invalid date (e.g. `'abc'`, `'2026-02-30'`).
-A `DateTime` is handled in its own time zone unless `inputTimezone` is given.
+A `ZonedDateTime` is handled in its own time zone unless `inputTimezone` is given.
 
 | Option | Type | Description |
 | ------ | ---- | ----------- |

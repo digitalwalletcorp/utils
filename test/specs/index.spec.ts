@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as Index from '@/index';
 
-const { CryptoUtil, DateTime, DateUtil, Decimal, FileUtil, HtmlUtil, JsonUtil, NumberUtil, ObjectUtil, StringUtil } = Index;
+const { CryptoUtil, ZonedDateTime, DateUtil, Decimal, FileUtil, HtmlUtil, JsonUtil, NumberUtil, ObjectUtil, StringUtil } = Index;
 
 describe('@/index.ts', () => {
   it('Decimalとして公開されていること', () => {
@@ -9,7 +9,7 @@ describe('@/index.ts', () => {
     expect(Decimal.ROUNDING_MODE).toBe(NumberUtil.ROUNDING_MODE);
   });
   it('DateTimeとして公開されていること', () => {
-    expect(DateTime.parse('2026-01-02T03:04:05Z')?.plus({ days: 1 }).format('yyyy-MM-dd')).toBe('2026-01-03');
+    expect(ZonedDateTime.parse('2026-01-02T03:04:05Z')?.plus({ days: 1 }).format('yyyy-MM-dd')).toBe('2026-01-03');
   });
   it('NumberUtilとして公開されていること', () => {
     expect(NumberUtil.formatComma(1234)).toBe('1,234');

@@ -1,11 +1,11 @@
 /**
- * このクラス DateTime の役割は、日時演算の実体としての luxon を内部に閉じ込め、利用者側に露出させないことにある
+ * このクラス ZonedDateTime の役割は、日時演算の実体としての luxon を内部に閉じ込め、利用者側に露出させないことにある
  */
-import { DateTime as LuxonDateTime } from 'luxon';
+import { DateTime } from 'luxon';
 import type { DateInput, DateUnit, Duration, ParseDateOptions, TimeUnit } from './date-util';
 
 /** set で変更する日時の要素。month は1〜12 */
-export interface DateTimeFields {
+export interface ZonedDateTimeFields {
   year?: number;
   month?: number;
   day?: number;
@@ -18,7 +18,7 @@ export interface DateTimeFields {
 /**
  * 日時を文字列にするときのオプション
  */
-export interface DateTimeFormatOptions {
+export interface ZonedDateTimeFormatOptions {
   /** 月名・曜日名に使うロケール。既定は 'en-US' */
   locale?: string;
 }
@@ -30,7 +30,7 @@ const DEFAULT_LOCALE = 'en-US';
 /**
  * タイムゾーンの指定が不正な場合は、日時の不正とは区別して例外にする
  */
-const assertZone = (d: LuxonDateTime): void => {
+const assertZone = (d: DateTime): void => {
   if (!d.isValid && d.invalidReason === 'unsupported zone') {
     throw new RangeError(d.invalidExplanation ?? d.invalidReason);
   }
@@ -39,7 +39,7 @@ const assertZone = (d: LuxonDateTime): void => {
 /**
  * set に渡された要素が min〜max の整数であることを確かめる
  */
-const assertField = (name: keyof DateTimeFields, value: number | undefined, min: number, max: number): void => {
+const assertField = (name: keyof ZonedDateTimeFields, value: number | undefined, min: number, max: number): void => {
   if (value === undefined) {
     return;
   }
@@ -53,13 +53,13 @@ const assertField = (name: keyof DateTimeFields, value: number | undefined, min:
  * 演算メソッドは自身を変更せず、結果を新しいインスタンスで返す
  * インスタンスごとにタイムゾーンを持ち、startOf / endOf / set や各要素の参照はそのタイムゾーンで計算する
  */
-export class DateTime {
+export class ZonedDateTime {
   /**
    * 日時演算インスタンス
    */
-  private dateTime: LuxonDateTime;
+  private dateTime: DateTime;
 
-  private constructor(dateTime: LuxonDateTime) {
+  private constructor(dateTime: DateTime) {
     this.dateTime = dateTime;
   }
 
@@ -68,42 +68,42 @@ export class DateTime {
    * タイムゾーンの指定が不正な場合は RangeError をスローする
    *
    * @param {string} [timezone] IANA名。既定は 'UTC'
-   * @returns {DateTime}
+   * @returns {ZonedDateTime}
    */
-  public static now(timezone: string = DEFAULT_TIMEZONE): DateTime {
-    const d = LuxonDateTime.now().setZone(timezone);
+  public static now(timezone: string = DEFAULT_TIMEZONE): ZonedDateTime {
+    const d = DateTime.now().setZone(timezone);
     assertZone(d);
-    return new DateTime(d);
+    return new ZonedDateTime(d);
   }
 
   /**
    * 値を日時として解釈する
    * 生成したインスタンスは inputTimezone のタイムゾーンを持つ
-   * DateTime を渡した場合、inputTimezone を省略すると渡した DateTime のタイムゾーンを引き継ぐ
+   * ZonedDateTime を渡した場合、inputTimezone を省略すると渡した ZonedDateTime のタイムゾーンを引き継ぐ
    * duration / startOf / endOf はそのタイムゾーンで計算する
    * 解釈できない値、null / undefined / 空文字は null を返す。タイムゾーンの指定が不正な場合は RangeError をスローする
    *
    * @param {DateInput} value
    * @param {ParseDateOptions} [options]
-   * @returns {DateTime | null}
+   * @returns {ZonedDateTime | null}
    */
-  public static parse(value: DateInput, options?: ParseDateOptions): DateTime | null {
+  public static parse(value: DateInput, options?: ParseDateOptions): ZonedDateTime | null {
     if (value == null || value === '') {
       return null;
     }
     const zone = options?.inputTimezone ?? DEFAULT_TIMEZONE;
-    let d: LuxonDateTime | null = null;
-    if (value instanceof DateTime) {
+    let d: DateTime | null = null;
+    if (value instanceof ZonedDateTime) {
       d = options?.inputTimezone ? value.dateTime.setZone(options.inputTimezone) : value.dateTime;
     } else if (value instanceof Date) {
-      d = LuxonDateTime.fromJSDate(value, { zone: zone });
+      d = DateTime.fromJSDate(value, { zone: zone });
     } else if (typeof value === 'number') {
-      d = Number.isFinite(value) ? LuxonDateTime.fromMillis(value, { zone: zone }) : null;
+      d = Number.isFinite(value) ? DateTime.fromMillis(value, { zone: zone }) : null;
     } else {
       const locale = options?.locale ?? DEFAULT_LOCALE;
       const formats = options?.inputFormat ? [options.inputFormat].flat() : [];
       for (const format of formats) {
-        const parsed = LuxonDateTime.fromFormat(value, format, {
+        const parsed = DateTime.fromFormat(value, format, {
           zone: zone,
           locale: locale
         });
@@ -114,7 +114,7 @@ export class DateTime {
         }
       }
       if (d == null) {
-        d = LuxonDateTime.fromISO(value, { zone: zone });
+        d = DateTime.fromISO(value, { zone: zone });
       }
     }
     if (d == null) {
@@ -133,7 +133,7 @@ export class DateTime {
     if (options?.endOf) {
       d = d.endOf(options.endOf);
     }
-    return new DateTime(d);
+    return new ZonedDateTime(d);
   }
 
   /** 年 */
@@ -196,20 +196,20 @@ export class DateTime {
    * 負の値を指定すると減算になる
    *
    * @param {Duration} duration
-   * @returns {DateTime}
+   * @returns {ZonedDateTime}
    */
-  public plus(duration: Duration): DateTime {
-    return new DateTime(this.dateTime.plus(duration));
+  public plus(duration: Duration): ZonedDateTime {
+    return new ZonedDateTime(this.dateTime.plus(duration));
   }
 
   /**
    * 期間を減算した結果を返す
    *
    * @param {Duration} duration
-   * @returns {DateTime}
+   * @returns {ZonedDateTime}
    */
-  public minus(duration: Duration): DateTime {
-    return new DateTime(this.dateTime.minus(duration));
+  public minus(duration: Duration): ZonedDateTime {
+    return new ZonedDateTime(this.dateTime.minus(duration));
   }
 
   /**
@@ -217,10 +217,10 @@ export class DateTime {
    * week は月曜始まりで切り捨てる
    *
    * @param {DateUnit} unit
-   * @returns {DateTime}
+   * @returns {ZonedDateTime}
    */
-  public startOf(unit: DateUnit): DateTime {
-    return new DateTime(this.dateTime.startOf(unit));
+  public startOf(unit: DateUnit): ZonedDateTime {
+    return new ZonedDateTime(this.dateTime.startOf(unit));
   }
 
   /**
@@ -228,10 +228,10 @@ export class DateTime {
    * week は日曜終わりで切り上げる
    *
    * @param {DateUnit} unit
-   * @returns {DateTime}
+   * @returns {ZonedDateTime}
    */
-  public endOf(unit: DateUnit): DateTime {
-    return new DateTime(this.dateTime.endOf(unit));
+  public endOf(unit: DateUnit): ZonedDateTime {
+    return new ZonedDateTime(this.dateTime.endOf(unit));
   }
 
   /**
@@ -239,10 +239,10 @@ export class DateTime {
    * 範囲外の値や整数でない値を指定した場合は RangeError をスローする
    * day を指定せずに year / month を変更し、日がその月に無い場合は月末日にする(1月31日に { month: 2 } なら2月末日)
    *
-   * @param {DateTimeFields} fields
-   * @returns {DateTime}
+   * @param {ZonedDateTimeFields} fields
+   * @returns {ZonedDateTime}
    */
-  public set(fields: DateTimeFields): DateTime {
+  public set(fields: ZonedDateTimeFields): ZonedDateTime {
     assertField('month', fields.month, 1, 12);
     assertField('hour', fields.hour, 0, 23);
     assertField('minute', fields.minute, 0, 59);
@@ -255,7 +255,7 @@ export class DateTime {
       day: 1
     }).daysInMonth as number;
     assertField('day', fields.day, 1, daysInMonth);
-    return new DateTime(this.dateTime.set(fields));
+    return new ZonedDateTime(this.dateTime.set(fields));
   }
 
   /**
@@ -263,23 +263,23 @@ export class DateTime {
    * タイムゾーンの指定が不正な場合は RangeError をスローする
    *
    * @param {string} timezone IANA名
-   * @returns {DateTime}
+   * @returns {ZonedDateTime}
    */
-  public setZone(timezone: string): DateTime {
+  public setZone(timezone: string): ZonedDateTime {
     const d = this.dateTime.setZone(timezone);
     assertZone(d);
-    return new DateTime(d);
+    return new ZonedDateTime(d);
   }
 
   /**
    * 自身 − other を unit の単位で返す
    * 両方を自身のタイムゾーンで unit の始まりに切り捨ててから差を取るため、暦の上での差になる(23:00 と翌 01:00 の days は 1)
    *
-   * @param {DateTime} other
+   * @param {ZonedDateTime} other
    * @param {TimeUnit} unit
    * @returns {number}
    */
-  public diff(other: DateTime, unit: TimeUnit): number {
+  public diff(other: ZonedDateTime, unit: TimeUnit): number {
     // 'days' → 'day' のように切り捨ての単位にする
     const dateUnit = unit.slice(0, -1) as DateUnit;
     const target = other.dateTime.setZone(this.dateTime.zone);
@@ -289,60 +289,60 @@ export class DateTime {
   /**
    * 時刻を比較する。タイムゾーンが異なっていても同じ時刻なら等しい
    *
-   * @param {DateTime} other
+   * @param {ZonedDateTime} other
    * @returns {-1 | 0 | 1} 自身が前なら-1、等しければ0、後なら1
    */
-  public compareTo(other: DateTime): -1 | 0 | 1 {
+  public compareTo(other: ZonedDateTime): -1 | 0 | 1 {
     return Math.sign(this.toMillis() - other.toMillis()) as -1 | 0 | 1;
   }
 
   /**
    * 同じ時刻か判定する
    *
-   * @param {DateTime} other
+   * @param {ZonedDateTime} other
    * @returns {boolean}
    */
-  public eq(other: DateTime): boolean {
+  public eq(other: ZonedDateTime): boolean {
     return this.compareTo(other) === 0;
   }
 
   /**
    * 自身が前の時刻か判定する
    *
-   * @param {DateTime} other
+   * @param {ZonedDateTime} other
    * @returns {boolean}
    */
-  public lt(other: DateTime): boolean {
+  public lt(other: ZonedDateTime): boolean {
     return this.compareTo(other) < 0;
   }
 
   /**
    * 自身が前か同じ時刻か判定する
    *
-   * @param {DateTime} other
+   * @param {ZonedDateTime} other
    * @returns {boolean}
    */
-  public lte(other: DateTime): boolean {
+  public lte(other: ZonedDateTime): boolean {
     return this.compareTo(other) <= 0;
   }
 
   /**
    * 自身が後の時刻か判定する
    *
-   * @param {DateTime} other
+   * @param {ZonedDateTime} other
    * @returns {boolean}
    */
-  public gt(other: DateTime): boolean {
+  public gt(other: ZonedDateTime): boolean {
     return 0 < this.compareTo(other);
   }
 
   /**
    * 自身が後か同じ時刻か判定する
    *
-   * @param {DateTime} other
+   * @param {ZonedDateTime} other
    * @returns {boolean}
    */
-  public gte(other: DateTime): boolean {
+  public gte(other: ZonedDateTime): boolean {
     return 0 <= this.compareTo(other);
   }
 
@@ -350,10 +350,10 @@ export class DateTime {
    * 自身のタイムゾーンで、指定した書式の文字列にする
    *
    * @param {string} outputFormat
-   * @param {DateTimeFormatOptions} [options]
+   * @param {ZonedDateTimeFormatOptions} [options]
    * @returns {string}
    */
-  public format(outputFormat: string, options?: DateTimeFormatOptions): string {
+  public format(outputFormat: string, options?: ZonedDateTimeFormatOptions): string {
     return this.dateTime.toFormat(outputFormat, { locale: options?.locale ?? DEFAULT_LOCALE });
   }
 

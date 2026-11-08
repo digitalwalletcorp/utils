@@ -1,11 +1,11 @@
-#### DateTime
+#### ZonedDateTime
 
 Immutable date and time with its own time zone, for multi-step date calculations.
 
 ```ts
-import { DateTime } from '@digitalwalletcorp/utils';
+import { ZonedDateTime } from '@digitalwalletcorp/utils';
 
-const dueDate = DateTime.parse('2026-01-31', { inputTimezone: 'Asia/Tokyo' })!
+const dueDate = ZonedDateTime.parse('2026-01-31', { inputTimezone: 'Asia/Tokyo' })!
   .plus({ months: 1 })
   .endOf('month');
 dueDate.format('yyyy/MM/dd HH:mm'); // '2026/02/28 23:59'
@@ -13,30 +13,30 @@ dueDate.weekday;                    // 6 (Saturday)
 dueDate.toISO();                    // '2026-02-28T23:59:59.999+09:00'
 ```
 
-> 💡 **Choosing Between DateTime and DateUtil**
-> * Use `DateTime` when a value goes through several calculations, when you keep a date and time in a variable or state, or when you need parts such as the weekday or the number of days in the month.
-> * Use `DateUtil` for single-step parsing, formatting and comparison. `DateUtil` functions also accept a `DateTime`.
+> 💡 **Choosing Between ZonedDateTime and DateUtil**
+> * Use `ZonedDateTime` when a value goes through several calculations, when you keep a date and time in a variable or state, or when you need parts such as the weekday or the number of days in the month.
+> * Use `DateUtil` for single-step parsing, formatting and comparison. `DateUtil` functions also accept a `ZonedDateTime`.
 
 * **Time zones:** Each instance has its own IANA time zone (default `'UTC'`). `startOf`, `endOf`, `set`, `diff` and the getters work in that time zone.
-* **Invalid values:** `DateTime.parse` returns `null` instead of creating an invalid instance.
+* **Invalid values:** `ZonedDateTime.parse` returns `null` instead of creating an invalid instance.
 * **Error handling:** Throws a `RangeError` if an unknown time zone name is provided, or if `set` receives a value out of range.
 
 ##### 📝 Types
 
 | Type | Definition | Description |
 | ---- | ---------- | ----------- |
-| `DateInput` | `string \| Date \| number \| DateTime \| null \| undefined` | A value that can be interpreted as a date and time. |
+| `DateInput` | `string \| Date \| number \| ZonedDateTime \| null \| undefined` | A value that can be interpreted as a date and time. |
 | `DateUnit` | `'year' \| 'quarter' \| 'month' \| 'week' \| 'day' \| 'hour' \| 'minute' \| 'second' \| 'millisecond'` | A unit for `startOf` / `endOf`. |
 | `TimeUnit` | `'milliseconds' \| 'seconds' \| 'minutes' \| 'hours' \| 'days' \| 'months' \| 'years'` | A unit for `diff`. |
 | `Duration` | `{ years?: number; quarters?: number; months?: number; weeks?: number; days?: number; hours?: number; minutes?: number; seconds?: number; milliseconds?: number; }` | An amount of time to add. Negative values subtract. |
-| `DateTimeFields` | `{ year?: number; month?: number; day?: number; hour?: number; minute?: number; second?: number; millisecond?: number; }` | Parts to change with `set`. `month` is 1–12. |
-| `DateTimeFormatOptions` | `{ locale?: string; }` | Options for `format`. |
+| `ZonedDateTimeFields` | `{ year?: number; month?: number; day?: number; hour?: number; minute?: number; second?: number; millisecond?: number; }` | Parts to change with `set`. `month` is 1–12. |
+| `ZonedDateTimeFormatOptions` | `{ locale?: string; }` | Options for `format`. |
 
 ##### 📅 Out-of-range values and month ends
 
 | Operation | Example | Result |
 | --------- | ------- | ------ |
-| `DateTime.parse` with a value out of range | `'2026-12-32'`, `'2026-11-31'`, `'2026-01-01T25:00'` | `null` |
+| `ZonedDateTime.parse` with a value out of range | `'2026-12-32'`, `'2026-11-31'`, `'2026-01-01T25:00'` | `null` |
 | `set` with only `year` or `month`, when the day exists in that month | January 28 with `{ month: 2 }` | February 28 |
 | `set` with only `year` or `month`, when the day does not exist in that month | December 31 with `{ month: 11 }` / 2024-02-29 with `{ year: 2025 }` | November 30 / 2025-02-28 |
 | `set` with a value out of range or a non-integer | `{ day: 32 }`, `{ day: 31 }` in November, `{ month: 2, day: 30 }`, `{ month: 13 }`, `{ hour: 25 }` | Throws a `RangeError` |
@@ -46,20 +46,20 @@ dueDate.toISO();                    // '2026-02-28T23:59:59.999+09:00'
 
 ##### 📚 API Reference
 
-**`DateTime.now(timezone?)`**
+**`ZonedDateTime.now(timezone?)`**
 
 Returns the current time in the given time zone (default `'UTC'`).
 
 ```ts
-DateTime.now().timezone;             // 'UTC'
-DateTime.now('Asia/Tokyo').timezone; // 'Asia/Tokyo'
+ZonedDateTime.now().timezone;             // 'UTC'
+ZonedDateTime.now('Asia/Tokyo').timezone; // 'Asia/Tokyo'
 ```
 
-**`DateTime.parse(value, options?)`**
+**`ZonedDateTime.parse(value, options?)`**
 
 Interprets a value as a date and time. Accepts the same values and options as `DateUtil.parseDate`.
 The result has the time zone given by `inputTimezone` (default `'UTC'`).
-When a `DateTime` is passed without `inputTimezone`, its time zone is kept.
+When a `ZonedDateTime` is passed without `inputTimezone`, its time zone is kept.
 Returns `null` when the value is `null`, `undefined`, `''`, or an invalid date.
 
 | Option | Type | Description |
@@ -72,10 +72,10 @@ Returns `null` when the value is `null`, `undefined`, `''`, or an invalid date.
 | `locale` | `string` | Locale for month and weekday names in `inputFormat`. Default: `'en-US'`. |
 
 ```ts
-DateTime.parse('2026-01-02T03:04:05Z')?.toISO();                                        // '2026-01-02T03:04:05.000Z'
-DateTime.parse('2026/01/02 12:00', { inputFormat: 'yyyy/MM/dd HH:mm', inputTimezone: 'Asia/Tokyo' })?.toISO(); // '2026-01-02T12:00:00.000+09:00'
-DateTime.parse('January 2, 2026', { inputFormat: 'LLLL d, yyyy' })?.toISO();            // '2026-01-02T00:00:00.000Z'
-DateTime.parse('2026-02-30');                                                           // null
+ZonedDateTime.parse('2026-01-02T03:04:05Z')?.toISO();                                        // '2026-01-02T03:04:05.000Z'
+ZonedDateTime.parse('2026/01/02 12:00', { inputFormat: 'yyyy/MM/dd HH:mm', inputTimezone: 'Asia/Tokyo' })?.toISO(); // '2026-01-02T12:00:00.000+09:00'
+ZonedDateTime.parse('January 2, 2026', { inputFormat: 'LLLL d, yyyy' })?.toISO();            // '2026-01-02T00:00:00.000Z'
+ZonedDateTime.parse('2026-02-30');                                                           // null
 ```
 
 **`year` / `month` / `day` / `hour` / `minute` / `second` / `millisecond` / `weekday` / `daysInMonth` / `isInDST` / `timezone`**
@@ -85,7 +85,7 @@ Read-only parts of the date and time in its own time zone.
 `isInDST` is `true` while daylight saving time is in effect.
 
 ```ts
-const d = DateTime.parse('2026-02-14T15:30:00', { inputTimezone: 'Asia/Tokyo' })!;
+const d = ZonedDateTime.parse('2026-02-14T15:30:00', { inputTimezone: 'Asia/Tokyo' })!;
 d.year;        // 2026
 d.month;       // 2
 d.day;         // 14
@@ -102,7 +102,7 @@ Returns the result of adding or subtracting a `Duration`.
 Adding months keeps the day when possible and otherwise uses the last day of the month.
 
 ```ts
-const d = DateTime.parse('2026-01-31T10:00:00Z')!;
+const d = ZonedDateTime.parse('2026-01-31T10:00:00Z')!;
 d.plus({ days: 1 }).toISO();   // '2026-02-01T10:00:00.000Z'
 d.plus({ months: 1 }).toISO(); // '2026-02-28T10:00:00.000Z'
 d.minus({ hours: 12 }).toISO(); // '2026-01-30T22:00:00.000Z'
@@ -113,7 +113,7 @@ d.minus({ hours: 12 }).toISO(); // '2026-01-30T22:00:00.000Z'
 Moves to the start or end of a `DateUnit`. Weeks start on Monday.
 
 ```ts
-const d = DateTime.parse('2026-01-15T10:00:00', { inputTimezone: 'Asia/Tokyo' })!;
+const d = ZonedDateTime.parse('2026-01-15T10:00:00', { inputTimezone: 'Asia/Tokyo' })!;
 d.startOf('month').toISO(); // '2026-01-01T00:00:00.000+09:00'
 d.endOf('month').toISO();   // '2026-01-31T23:59:59.999+09:00'
 d.startOf('week').toISO();  // '2026-01-12T00:00:00.000+09:00'
@@ -126,7 +126,7 @@ When only `year` or `month` is changed and the day does not exist in that month,
 Otherwise, a value that is out of range for the resulting date (e.g. `day: 30` in February) or a non-integer throws a `RangeError`.
 
 ```ts
-const d = DateTime.parse('2026-01-31T10:00:00Z')!;
+const d = ZonedDateTime.parse('2026-01-31T10:00:00Z')!;
 d.set({ day: 15 }).toISO();                     // '2026-01-15T10:00:00.000Z'
 d.set({ hour: 0, minute: 0 }).toISO();          // '2026-01-31T00:00:00.000Z'
 d.set({ month: 2 }).toISO();                    // '2026-02-28T10:00:00.000Z'
@@ -138,7 +138,7 @@ d.set({ month: 2, day: 30 });                   // throws RangeError
 Returns the same point in time in another time zone.
 
 ```ts
-const d = DateTime.parse('2026-01-02T00:00:00Z')!;
+const d = ZonedDateTime.parse('2026-01-02T00:00:00Z')!;
 d.setZone('Asia/Tokyo').toISO(); // '2026-01-02T09:00:00.000+09:00'
 d.setZone('Asia/Tokyo').eq(d);   // true
 ```
@@ -150,8 +150,8 @@ Both values are first truncated to the start of the unit in this instance's time
 For example, the difference in `'days'` between `2026-01-02T01:00` and `2026-01-01T23:00` is `1`, although they are only two hours apart.
 
 ```ts
-const d1 = DateTime.parse('2026-01-02T01:00:00Z')!;
-const d2 = DateTime.parse('2026-01-01T23:00:00Z')!;
+const d1 = ZonedDateTime.parse('2026-01-02T01:00:00Z')!;
+const d2 = ZonedDateTime.parse('2026-01-01T23:00:00Z')!;
 d1.diff(d2, 'days');   // 1
 d1.diff(d2, 'hours');  // 2
 d2.diff(d1, 'days');   // -1
@@ -162,8 +162,8 @@ d2.diff(d1, 'days');   // -1
 Compares two points in time and returns `-1`, `0` or `1`. The time zone does not affect the result.
 
 ```ts
-const d1 = DateTime.parse('2026-01-02T00:00:00Z')!;
-const d2 = DateTime.parse('2026-01-02T09:00:00', { inputTimezone: 'Asia/Tokyo' })!;
+const d1 = ZonedDateTime.parse('2026-01-02T00:00:00Z')!;
+const d2 = ZonedDateTime.parse('2026-01-02T09:00:00', { inputTimezone: 'Asia/Tokyo' })!;
 d1.compareTo(d2);                      // 0
 d1.compareTo(d1.plus({ seconds: 1 })); // -1
 ```
@@ -173,7 +173,7 @@ d1.compareTo(d1.plus({ seconds: 1 })); // -1
 Comparison shorthands for equal, less than, less than or equal, greater than, and greater than or equal.
 
 ```ts
-const d = DateTime.parse('2026-01-02T00:00:00Z')!;
+const d = ZonedDateTime.parse('2026-01-02T00:00:00Z')!;
 d.eq(d.setZone('Asia/Tokyo'));   // true
 d.lt(d.plus({ days: 1 }));       // true
 d.gte(d.plus({ days: 1 }));      // false
@@ -189,7 +189,7 @@ Month and weekday names are in English unless `locale` is given.
 | `locale` | `string` | Locale for month and weekday names. Default: `'en-US'`. |
 
 ```ts
-const d = DateTime.parse('2026-01-02T09:05:00', { inputTimezone: 'Asia/Tokyo' })!;
+const d = ZonedDateTime.parse('2026-01-02T09:05:00', { inputTimezone: 'Asia/Tokyo' })!;
 d.format('yyyy/MM/dd HH:mm ZZ');          // '2026/01/02 09:05 +09:00'
 d.format('MMM d (EEE)');                  // 'Jan 2 (Fri)'
 d.format('MMMM', { locale: 'fr' });       // 'janvier'
@@ -201,7 +201,7 @@ d.format('MMMM', { locale: 'fr' });       // 'janvier'
 `toDate` returns a `Date`, and `toMillis` returns milliseconds since the Unix epoch.
 
 ```ts
-const d = DateTime.parse('2026-01-02T09:00:00', { inputTimezone: 'Asia/Tokyo' })!;
+const d = ZonedDateTime.parse('2026-01-02T09:00:00', { inputTimezone: 'Asia/Tokyo' })!;
 d.toISO();    // '2026-01-02T09:00:00.000+09:00'
 d.toDate();   // Date (2026-01-02T00:00:00.000Z)
 d.toMillis(); // 1767312000000

@@ -7,7 +7,7 @@ A set of javascript utilities.
 | Utility | Description |
 | ------- | ----------- |
 | [`CryptoUtil`](https://github.com/digitalwalletcorp/utils/blob/main/docs/crypto-util.md) | Cryptographic and token generation helpers. |
-| [`DateTime`](https://github.com/digitalwalletcorp/utils/blob/main/docs/date-time.md) | Immutable date and time with its own time zone, for multi-step date calculations. |
+| [`ZonedDateTime`](https://github.com/digitalwalletcorp/utils/blob/main/docs/zoned-date-time.md) | Immutable date and time with its own time zone, for multi-step date calculations. |
 | [`DateUtil`](https://github.com/digitalwalletcorp/utils/blob/main/docs/date-util.md) | Date and time parsing, formatting and comparison with explicit time zones. |
 | [`Decimal`](https://github.com/digitalwalletcorp/utils/blob/main/docs/decimal.md) | Immutable decimal arithmetic for multi-step calculations. |
 | [`FileUtil`](https://github.com/digitalwalletcorp/utils/blob/main/docs/file-util.md) | Conversion between base64, DataURL and binary, and file type detection. |
