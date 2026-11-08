@@ -1,6 +1,6 @@
 {
   "name": "@digitalwalletcorp/utils",
-  "version": "0.13.0",
+  "version": "0.13.1",
   "description": "A javascript utility.",
   "type": "module",
   "main": "lib/index.cjs",
@@ -66,7 +66,6 @@
   "dependencies": {
     "big.js": "7.0.1",
     "crypto-js": "4.2.0",
-    "diff": "8.0.2",
     "luxon": "3.7.2"
   },
   "devDependencies": {

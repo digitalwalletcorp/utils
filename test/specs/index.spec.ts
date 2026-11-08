@@ -31,7 +31,7 @@ describe('@/index.ts', () => {
     expect(CryptoUtil.toSha256('')).toBe('E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855');
   });
   it('HtmlUtilの内部の関数を公開していないこと', () => {
-    expect(Object.keys(HtmlUtil).sort()).toEqual(['diffForWeb', 'formatJsonStringForWeb', 'formatStringForWeb', 'highlightWord']);
+    expect(Object.keys(HtmlUtil).sort()).toEqual(['formatJsonStringForWeb', 'formatStringForWeb']);
   });
   it('JsonUtilとして公開され、内部の定数を公開していないこと', () => {
     expect(JsonUtil.parse('{"a":1}')).toEqual({ a: 1 });
