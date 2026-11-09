@@ -8,7 +8,7 @@ import { Big } from 'big.js';
 /**
  * 数値として扱える値の型
  */
-export type NumberSource = number | string | bigint;
+export type NumberSource = number | string | bigint | Decimal;
 
 /**
  * 丸めモード
@@ -41,7 +41,7 @@ export type RoundingMode = typeof ROUNDING_MODE[keyof typeof ROUNDING_MODE];
  * Decimalの生成・演算に渡せる値の型
  * null/undefined/空文字/NaNは0とみなす(divの割る値は1とみなす)
  */
-export type DecimalSource = NumberSource | Decimal | null | undefined;
+export type DecimalSource = NumberSource | null | undefined;
 
 /** 除算で保持する小数桁数 */
 const DIVISION_SCALE = 20;

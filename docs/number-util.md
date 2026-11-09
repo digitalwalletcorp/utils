@@ -19,7 +19,7 @@ NumberUtil.calc(1, [{ operator: 'div', value: 3 }], { scale: 4 }); // 0.3333
 
 | Type | Definition | Description |
 | ---- | ---------- | ----------- |
-| `NumberSource` | `number \| string \| bigint` | Values that can be evaluated as numeric values. |
+| `NumberSource` | `number \| string \| bigint \| Decimal` | Values that can be evaluated as numeric values. |
 | `RoundingMode` | `ROUNDING_MODE[keyof typeof ROUNDING_MODE]` | Rounding mode values defined in `ROUNDING_MODE`. |
 | `OperationItem` | `{ operator: 'add' \| 'sub' \| 'times' \| 'div'; value: NumberSource; }` | An operation step for `calc`. |
 
@@ -129,7 +129,7 @@ NumberUtil.formatCompact(12000, 'ja'); // '1.2万'
 
 **`toString(value, options?)`**
 
-Converts a `number`, `string`, or `bigint` into a `string` without exponential notation.
+Converts a `number`, `string`, `bigint`, or `Decimal` into a `string` without exponential notation.
 
 | Option | Type | Description |
 | ------ | ---- | ----------- |
@@ -143,7 +143,7 @@ NumberUtil.toString(12345678901234567890n); // '12345678901234567890'
 
 **`toNumber(value, options?)`**
 
-Converts a `number`, `string`, or `bigint` into a `number`. Commas in a string are removed before conversion.
+Converts a `number`, `string`, `bigint`, or `Decimal` into a `number`. Commas in a string are removed before conversion.
 For `null`, `undefined`, and blank strings, it returns `null` by default, but can be configured to return `undefined` or `0` via options.
 For a value that is not a number, it returns `NaN` by default, but can be configured to return `null` or `undefined` via options.
 

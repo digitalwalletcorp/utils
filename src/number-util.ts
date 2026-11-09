@@ -21,7 +21,7 @@ const isBlank = (value: unknown): value is string => typeof value === 'string' &
  * long(64bit)の範囲(-9223372036854775808〜9223372036854775807)の値か判定する
  * Javascriptのnumberの範囲は(-9007199254740991〜9007199254740991)である
  *
- * @param {string | bigint} value
+ * @param {string | bigint | Decimal} value
  * @param {*} [options]
  *   ├ minValue number 最小値を指定する場合(0を指定すると負数の場合falseを返す)
  *       不正な値を指定した場合は無視される(最小値を-9223372036854775808とみなす)
@@ -29,7 +29,7 @@ const isBlank = (value: unknown): value is string => typeof value === 'string' &
  * @see Number.MAX_SAFE_INTEGER
  * @see Number.MIN_SAFE_INTEGER
  */
-export function isLongValue(value: string | bigint, options?: {
+export function isLongValue(value: string | bigint | Decimal, options?: {
   minValue?: number;
 }): boolean {
   if (value == null || isBlank(value)) {
@@ -83,7 +83,7 @@ export function formatComma(value: NumberSource | null | undefined, scale?: numb
       }
       break;
     default:
-      // bigintの場合
+      // bigint・Decimalの場合
       strValue = value.toString();
   }
   const matches = NUMBER_PATTERN.exec(strValue) as RegExpExecArray;
@@ -469,8 +469,12 @@ export function toNumber<O extends ToNumberOptions = Record<never, never>>(value
     case 'bigint':
       result = Number(value);
       break;
-    default:
+    case 'string':
       result = Number(removeComma(value).trim());
+      break;
+    default:
+      // Decimalの場合
+      result = value.toNumber();
   }
   if (Number.isNaN(result)) {
     switch (options?.nan) {
@@ -524,7 +528,7 @@ export function formatBytes(
       }
       break;
     default:
-      // bigintの場合
+      // bigint・Decimalの場合
       decimalValue = new Decimal(bytes);
   }
   const units = ['B', 'KB', 'MB', 'GB', 'TB'];
