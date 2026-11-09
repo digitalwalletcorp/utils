@@ -171,12 +171,16 @@ d1.compareTo(d1.plus({ seconds: 1 })); // -1
 **`eq(other)` / `lt(other)` / `lte(other)` / `gt(other)` / `gte(other)`**
 
 Comparison shorthands for equal, less than, less than or equal, greater than, and greater than or equal.
+The operators `<`, `>`, `<=` and `>=` also compare two points in time.
+`==` and `===` compare object identity, so use `eq` to check whether two values are the same point in time.
 
 ```ts
 const d = ZonedDateTime.parse('2026-01-02T00:00:00Z')!;
 d.eq(d.setZone('Asia/Tokyo'));   // true
 d.lt(d.plus({ days: 1 }));       // true
 d.gte(d.plus({ days: 1 }));      // false
+d < d.plus({ days: 1 });         // true
+d === d.setZone('Asia/Tokyo');   // false
 ```
 
 **`format(outputFormat, options?)`**
@@ -195,14 +199,16 @@ d.format('MMM d (EEE)');                  // 'Jan 2 (Fri)'
 d.format('MMMM', { locale: 'fr' });       // 'janvier'
 ```
 
-**`toISO()` / `toString()` / `toDate()` / `toMillis()`**
+**`toISO()` / `toString()` / `toDate()` / `toMillis()` / `valueOf()`**
 
 `toISO` and `toString` return an ISO 8601 string in its own time zone.
-`toDate` returns a `Date`, and `toMillis` returns milliseconds since the Unix epoch.
+`toDate` returns a `Date`, and `toMillis` and `valueOf` return milliseconds since the Unix epoch.
+When a value is joined to a string with `+` or a template literal, the ISO 8601 string is used.
 
 ```ts
 const d = ZonedDateTime.parse('2026-01-02T09:00:00', { inputTimezone: 'Asia/Tokyo' })!;
 d.toISO();    // '2026-01-02T09:00:00.000+09:00'
 d.toDate();   // Date (2026-01-02T00:00:00.000Z)
 d.toMillis(); // 1767312000000
+`${d}`;       // '2026-01-02T09:00:00.000+09:00'
 ```

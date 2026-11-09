@@ -392,4 +392,24 @@ export class ZonedDateTime {
   public toString(): string {
     return this.toISO();
   }
+
+  /**
+   * epoch ミリ秒を返す。< や > で時刻の前後を比較できるようにするため
+   *
+   * @returns {number}
+   */
+  public valueOf(): number {
+    return this.toMillis();
+  }
+
+  /**
+   * プリミティブ値への変換
+   * 数値が必要な場面(< や > による比較)では epoch ミリ秒、それ以外(+ による文字列の連結など)ではISO形式の文字列にする
+   *
+   * @param {string} hint
+   * @returns {number | string}
+   */
+  public [Symbol.toPrimitive](hint: 'number' | 'string' | 'default'): number | string {
+    return hint === 'number' ? this.toMillis() : this.toISO();
+  }
 }

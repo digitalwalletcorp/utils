@@ -204,6 +204,17 @@ describe('@/zoned-date-time.ts', () => {
       expect(earlier.compareTo(same)).toBe(0);
       expect(later.compareTo(earlier)).toBe(1);
     });
+    it('< > <= >= はタイムゾーンによらず時刻で比較すること', () => {
+      expect(earlier < later).toBe(true);
+      expect(later > earlier).toBe(true);
+      expect(earlier <= same).toBe(true);
+      expect(earlier >= same).toBe(true);
+      expect(earlier < same).toBe(false);
+    });
+    it('== と === は同じインスタンスかどうかで判定すること', () => {
+      expect(earlier == same).toBe(false);
+      expect(earlier === same).toBe(false);
+    });
     it('eq・lt・lte・gt・gteはタイムゾーンによらず時刻で判定すること', () => {
       expect(earlier.eq(same)).toBe(true);
       expect(earlier.eq(later)).toBe(false);
@@ -235,6 +246,12 @@ describe('@/zoned-date-time.ts', () => {
       expect(d.toString()).toBe('2024-01-31T10:00:00.123+09:00');
       expect(d.toDate()).toEqual(new Date('2024-01-31T01:00:00.123Z'));
       expect(d.toMillis()).toBe(1706662800123);
+    });
+    it('valueOfはepochミリ秒を返し、文字列の連結ではISO形式になること', () => {
+      expect(d.valueOf()).toBe(1706662800123);
+      expect(Number(d)).toBe(1706662800123);
+      expect('at ' + d).toBe('at 2024-01-31T10:00:00.123+09:00');
+      expect(`at ${d}`).toBe('at 2024-01-31T10:00:00.123+09:00');
     });
   });
 });
