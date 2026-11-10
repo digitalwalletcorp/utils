@@ -299,8 +299,13 @@ describe('@/decimal.ts', () => {
       expect(new Decimal('1e21').toFixed(2)).toBe('1000000000000000000000.00');
       expect(new Decimal('1e-7').toFixed(8)).toBe('0.00000010');
     });
-    it('丸めた結果が0になる場合は符号を付けないこと', () => {
-      expect(new Decimal('-0.001').toFixed(2)).toBe('0.00');
+    it('丸めた結果が0になる場合はJSのtoFixedと同じく符号を残すこと', () => {
+      expect(new Decimal('-0.001').toFixed(2)).toBe('-0.00');
+      expect(new Decimal(-0.4).toFixed(0)).toBe('-0');
+    });
+    it('-0は符号を付けないこと', () => {
+      expect(new Decimal(-0).toFixed(2)).toBe('0.00');
+      expect(new Decimal('-0').toFixed(2)).toBe('0.00');
     });
   });
 

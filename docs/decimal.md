@@ -139,7 +139,7 @@ new Decimal('9007199254740993').toNumber(); // 9007199254740992
 
 **`toFixed(scale, roundingMode?)`**
 
-Rounds to `scale` decimal places and pads with zeros. Never uses exponential notation, and a result of zero has no minus sign.
+Rounds to `scale` decimal places and pads with zeros. Never uses exponential notation.
 
 | Parameter | Type | Description |
 | --------- | ---- | ----------- |
@@ -150,7 +150,7 @@ Rounds to `scale` decimal places and pads with zeros. Never uses exponential not
 new Decimal('1.5').toFixed(2);                                      // '1.50'
 new Decimal('1.235').toFixed(2);                                    // '1.24'
 new Decimal('1.225').toFixed(2, Decimal.ROUNDING_MODE.roundHalfEven); // '1.22'
-new Decimal('-0.001').toFixed(2);                                   // '0.00'
+new Decimal('-0.001').toFixed(2);                                   // '-0.00'
 ```
 
 **`toString()`**

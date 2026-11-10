@@ -92,6 +92,7 @@ export function formatComma(value: NumberSource | null | undefined, scale?: numb
   let decimal = matches[3];
   let dp: number;
   let decimalValue = new Decimal(`${sign === '-' ? '-' : ''}${natural}.${decimal}`);
+  const isZero = decimalValue.eq(0);
   if (scale != null) {
     decimalValue = decimalValue.round(scale, roundingMode ?? ROUNDING_MODE.roundHalfUp);
     const roundedMatches = NUMBER_PATTERN.exec(decimalValue.toString()) as RegExpExecArray;
@@ -101,8 +102,8 @@ export function formatComma(value: NumberSource | null | undefined, scale?: numb
   } else {
     dp = decimal.length;
   }
-  // 丸めた結果がゼロになる場合('-0.001' を小数2桁にするなど)に "-0.00" とならないよう、丸めた後の値で判定する
-  const displaySign = decimalValue.eq(0) ? '' : sign;
+  // 値がゼロのときは符号を付けない。ゼロでない値を丸めてゼロになる場合は、JSのtoFixedと同じく符号を残す('-0.001' を小数2桁にすると '-0.00')
+  const displaySign = isZero ? '' : sign;
   natural = natural.replace(/(\d)(?=(\d{3})+$)/g, '$1,');
   decimal = `${decimal}${'0'.repeat(dp)}`.substring(0, dp);
   return decimal === ''
@@ -129,7 +130,8 @@ export function removeComma(value: string): string {
  * @returns {string} 短縮表記の文字列
  */
 export function formatCompact(value: number, locale: string): string {
-  return new Intl.NumberFormat(locale, { notation: 'compact' }).format(value);
+  // Intl.NumberFormat は -0 を '-0' と表示するため、String(-0) と同じく符号なしの 0 にそろえる
+  return new Intl.NumberFormat(locale, { notation: 'compact' }).format(Object.is(value, -0) ? 0 : value);
 }
 
 export type Operator = 'add' | 'sub' | 'times' | 'div';

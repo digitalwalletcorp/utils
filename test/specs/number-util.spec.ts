@@ -151,9 +151,14 @@ describe('@/number-util.ts', () => {
       const result = NumberUtil.formatComma('0x10');
       expect(result).toBe('0x10');
     });
-    it('丸めた結果がゼロになる負数', () => {
-      const result = NumberUtil.formatComma('-0.001', 2);
-      expect(result).toBe('0.00');
+    it('丸めた結果がゼロになる負数はJSのtoFixedと同じく符号を残すこと', () => {
+      expect(NumberUtil.formatComma('-0.001', 2)).toBe('-0.00');
+      expect(NumberUtil.formatComma(-0.4, 0)).toBe('-0');
+    });
+    it('ゼロは符号を付けないこと', () => {
+      expect(NumberUtil.formatComma(-0)).toBe('0');
+      expect(NumberUtil.formatComma('-0', 2)).toBe('0.00');
+      expect(NumberUtil.formatComma('+0')).toBe('0');
     });
     it('+記号付き小数', () => {
       const result = NumberUtil.formatComma('+1234.5');
@@ -196,6 +201,14 @@ describe('@/number-util.ts', () => {
     it('10000000000_en', () => {
       const result = NumberUtil.formatCompact(10000000000, 'en');
       expect(result).toBe('10B');
+    });
+    it('-0は符号を付けないこと', () => {
+      expect(NumberUtil.formatCompact(-0, 'ja')).toBe('0');
+      expect(NumberUtil.formatCompact(-0, 'en')).toBe('0');
+    });
+    it('ゼロでない負数は符号を残すこと', () => {
+      expect(NumberUtil.formatCompact(-0.4, 'en')).toBe('-0.4');
+      expect(NumberUtil.formatCompact(-1200, 'en')).toBe('-1.2K');
     });
   });
 
@@ -587,8 +600,13 @@ describe('@/number-util.ts', () => {
       const result = NumberUtil.toString(Number.NaN, { scale: 2, roundingMode: 1 });
       expect(result).toBe('NaN');
     });
-    it('丸めた結果が0になる場合は符号を付けないこと', () => {
-      expect(NumberUtil.toString('-0.001', { scale: 2 })).toBe('0.00');
+    it('丸めた結果が0になる場合はJSのtoFixedと同じく符号を残すこと', () => {
+      expect(NumberUtil.toString('-0.001', { scale: 2 })).toBe('-0.00');
+    });
+    it('-0は符号を付けないこと', () => {
+      expect(NumberUtil.toString(-0)).toBe('0');
+      expect(NumberUtil.toString(-0, { scale: 2 })).toBe('0.00');
+      expect(NumberUtil.toString('-0', { scale: 2 })).toBe('0.00');
     });
     it('前後の空白を許容すること', () => {
       expect(NumberUtil.toString(' 1.5 ')).toBe('1.5');

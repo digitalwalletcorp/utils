@@ -272,14 +272,14 @@ export class Decimal {
   /**
    * 指定した小数桁で丸め、小数桁を0で埋めた文字列に変換する
    * 指数表記にはならず、通常の表記で返す
-   * 丸めた結果が0になる場合は符号を付けない
+   * ゼロでない値を丸めて0になる場合は、JSのtoFixedと同じく符号を残す('-0.001' を小数2桁にすると '-0.00')
    *
    * @param {number} scale 小数桁数
    * @param {RoundingMode} [roundingMode] 丸めモード デフォルトはROUNDING_MODE.roundHalfUp(四捨五入・half-away-from-zero)
    * @returns {string}
    */
   public toFixed(scale: number, roundingMode: RoundingMode = ROUNDING_MODE.roundHalfUp): string {
-    return this.big.round(scale, roundingMode).toFixed(scale);
+    return this.big.toFixed(scale, roundingMode);
   }
 
   /**
