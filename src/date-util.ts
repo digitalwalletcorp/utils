@@ -10,7 +10,7 @@ export type DateInput = string | Date | number | ZonedDateTime | null | undefine
 export type DateUnit = 'year' | 'quarter' | 'month' | 'week' | 'day' | 'hour' | 'minute' | 'second' | 'millisecond';
 
 /** 期間の単位 */
-export type TimeUnit = 'milliseconds' | 'seconds' | 'minutes' | 'hours' | 'days' | 'months' | 'years';
+export type TimeUnit = 'milliseconds' | 'seconds' | 'minutes' | 'hours' | 'days' | 'weeks' | 'months' | 'quarters' | 'years';
 
 /** 日時の加算・減算に使う期間。負の値で減算になる */
 export interface Duration {

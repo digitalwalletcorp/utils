@@ -27,7 +27,7 @@ dueDate.toISO();                    // '2026-02-28T23:59:59.999+09:00'
 | ---- | ---------- | ----------- |
 | `DateInput` | `string \| Date \| number \| ZonedDateTime \| null \| undefined` | A value that can be interpreted as a date and time. |
 | `DateUnit` | `'year' \| 'quarter' \| 'month' \| 'week' \| 'day' \| 'hour' \| 'minute' \| 'second' \| 'millisecond'` | A unit for `startOf` / `endOf`. |
-| `TimeUnit` | `'milliseconds' \| 'seconds' \| 'minutes' \| 'hours' \| 'days' \| 'months' \| 'years'` | A unit for `diff`. |
+| `TimeUnit` | `'milliseconds' \| 'seconds' \| 'minutes' \| 'hours' \| 'days' \| 'weeks' \| 'months' \| 'quarters' \| 'years'` | A unit for `diff`. |
 | `Duration` | `{ years?: number; quarters?: number; months?: number; weeks?: number; days?: number; hours?: number; minutes?: number; seconds?: number; milliseconds?: number; }` | An amount of time to add. Negative values subtract. |
 | `ZonedDateTimeFields` | `{ year?: number; month?: number; day?: number; hour?: number; minute?: number; second?: number; millisecond?: number; }` | Parts to change with `set`. `month` is 1–12. |
 | `ZonedDateTimeFormatOptions` | `{ locale?: string; }` | Options for `format`. |

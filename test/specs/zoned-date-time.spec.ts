@@ -183,8 +183,15 @@ describe('@/zoned-date-time.ts', () => {
       expect(d1.diff(d2, 'days')).toBe(1);
       expect(d1.diff(d2, 'hours')).toBe(2);
       expect(d2.diff(d1, 'days')).toBe(-1);
+      expect(d1.diff(d2, 'weeks')).toBe(0);
       expect(d1.diff(d2, 'months')).toBe(1);
+      expect(d1.diff(d2, 'quarters')).toBe(0);
       expect(d1.diff(d2, 'years')).toBe(0);
+    });
+    it('weeksは月曜始まり、quartersは四半期の始まりで切り捨てること', () => {
+      // 2024-02-04は日曜、2024-02-05は月曜
+      expect(parse('2024-02-05T00:00:00').diff(parse('2024-02-04T23:59:59'), 'weeks')).toBe(1);
+      expect(parse('2024-04-01T00:00:00').diff(parse('2024-03-31T23:59:59'), 'quarters')).toBe(1);
     });
     it('自身のタイムゾーンで切り捨てること', () => {
       const d1 = parse('2024-02-01T01:00:00', 'Asia/Tokyo');

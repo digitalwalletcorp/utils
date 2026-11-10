@@ -22,7 +22,7 @@ DateUtil.diff('2026-03-01', '2026-01-01', 'months');             // 2
 | ---- | ---------- | ----------- |
 | `DateInput` | `string \| Date \| number \| ZonedDateTime \| null \| undefined` | A value that can be interpreted as a date and time. |
 | `DateUnit` | `'year' \| 'quarter' \| 'month' \| 'week' \| 'day' \| 'hour' \| 'minute' \| 'second' \| 'millisecond'` | A unit for `startOf` / `endOf`. |
-| `TimeUnit` | `'milliseconds' \| 'seconds' \| 'minutes' \| 'hours' \| 'days' \| 'months' \| 'years'` | A unit for `diff`. |
+| `TimeUnit` | `'milliseconds' \| 'seconds' \| 'minutes' \| 'hours' \| 'days' \| 'weeks' \| 'months' \| 'quarters' \| 'years'` | A unit for `diff`. |
 | `Duration` | `{ years?: number; quarters?: number; months?: number; weeks?: number; days?: number; hours?: number; minutes?: number; seconds?: number; milliseconds?: number; }` | An amount of time to add. Negative values subtract. |
 | `TimezoneAbbreviation` | `{ standard: string; daylight?: string; }` | Abbreviations for standard time and daylight saving time. |
 | `TimezoneAbbreviations` | `Record<string, TimezoneAbbreviation>` | Abbreviations keyed by IANA time zone name. |

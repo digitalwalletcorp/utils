@@ -219,6 +219,16 @@ describe('@/date-util.ts', () => {
       expect(DateUtil.diff('2025-05-01T23:00:00Z', '2025-05-02T01:00:00Z', 'days')).toBe(-1);
       expect(DateUtil.diff('2025-05-01T23:00:00Z', '2025-05-02T01:00:00Z', 'hours')).toBe(-2);
     });
+    it('weeksは月曜始まりの週で数えること', () => {
+      // 2026-01-04は日曜、2026-01-05は月曜
+      expect(DateUtil.diff('2026-01-11', '2026-01-05', 'weeks')).toBe(0);
+      expect(DateUtil.diff('2026-01-12', '2026-01-11', 'weeks')).toBe(1);
+      expect(DateUtil.diff('2026-01-04', '2026-01-17', 'weeks')).toBe(-2);
+    });
+    it('quartersは四半期の始まりで数えること', () => {
+      expect(DateUtil.diff('2026-03-31', '2026-01-01', 'quarters')).toBe(0);
+      expect(DateUtil.diff('2026-07-01', '2026-03-31', 'quarters')).toBe(2);
+    });
     it('切り捨てはinputTimezoneのゾーンで行うこと', () => {
       // UTCでは同じ日、東京では日付をまたぐ
       expect(DateUtil.diff('2025-05-01T14:00:00Z', '2025-05-01T16:00:00Z', 'days')).toBe(0);
