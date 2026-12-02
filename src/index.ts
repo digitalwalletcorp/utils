@@ -3,6 +3,7 @@ export { ZonedDateTime } from './zoned-date-time';
 export * as DateUtil from './date-util';
 export { Decimal } from './decimal';
 export * as FileUtil from './file-util';
+export * as FlowUtil from './flow-util';
 export * as HtmlUtil from './html-util';
 export * as JsonUtil from './json-util';
 export * as NumberUtil from './number-util';

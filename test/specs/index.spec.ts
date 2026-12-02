@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as Index from '@/index';
 
-const { CryptoUtil, ZonedDateTime, DateUtil, Decimal, FileUtil, HtmlUtil, JsonUtil, NumberUtil, ObjectUtil, StringUtil } = Index;
+const { CryptoUtil, ZonedDateTime, DateUtil, Decimal, FileUtil, FlowUtil, HtmlUtil, JsonUtil, NumberUtil, ObjectUtil, StringUtil } = Index;
 
 describe('@/index.ts', () => {
   it('Decimalとして公開されていること', () => {
@@ -50,6 +50,10 @@ describe('@/index.ts', () => {
       'analyzeFileType', 'arrayBufferToBase64', 'arrayBufferToDataURL', 'base64ToArrayBuffer', 'base64ToBlob', 'base64ToDataURL', 'calcSize', 'convertUTF16withBOM',
       'createDataURL', 'dataURLToArrayBuffer', 'dataURLToBase64', 'parseDataURL', 'readAsArrayBuffer', 'readAsDataURL', 'sanitizeFileName'
     ]);
+  });
+  it('FlowUtilとして公開されていること', async () => {
+    await FlowUtil.waitUntil(() => true, { timeout: 0 });
+    expect(Object.keys(FlowUtil).sort()).toEqual(['wait', 'waitUntil']);
   });
   it('ObjectUtilとして公開され、内部の関数を公開していないこと', () => {
     expect(ObjectUtil.getValue({ a: { b: 1 } }, 'a.b')).toBe(1);

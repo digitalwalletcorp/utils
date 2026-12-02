@@ -11,6 +11,7 @@ A set of javascript utilities.
 | [`DateUtil`](https://github.com/digitalwalletcorp/utils/blob/main/docs/date-util.md) | Date and time parsing, formatting and comparison with explicit time zones. |
 | [`Decimal`](https://github.com/digitalwalletcorp/utils/blob/main/docs/decimal.md) | Immutable decimal arithmetic for multi-step calculations. |
 | [`FileUtil`](https://github.com/digitalwalletcorp/utils/blob/main/docs/file-util.md) | Conversion between base64, DataURL and binary, and file type detection. |
+| [`FlowUtil`](https://github.com/digitalwalletcorp/utils/blob/main/docs/flow-util.md) | Helpers for controlling execution flow. |
 | [`HtmlUtil`](https://github.com/digitalwalletcorp/utils/blob/main/docs/html-util.md) | HTML content transformation and sanitization. |
 | [`JsonUtil`](https://github.com/digitalwalletcorp/utils/blob/main/docs/json-util.md) | JSON parsing and serialization that keeps large integers intact. |
 | [`NumberUtil`](https://github.com/digitalwalletcorp/utils/blob/main/docs/number-util.md) | Precision-safe numeric calculations and formatting. |
