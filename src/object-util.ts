@@ -28,6 +28,9 @@ interface MergeContext {
 
 const ARRAY_INDEX_KEY = /^(.+)\[(\d+)\]$/;
 
+/** たどるとプロトタイプに行き着くキー。値を設定する関数は、これらのキーを含む階層には書き込まない */
+const PROTOTYPE_KEYS: ReadonlySet<unknown> = new Set(['__proto__', 'constructor', 'prototype']);
+
 const isPlainObject = (value: unknown): value is Record<PropertyKey, any> => {
   if (typeof value !== 'object' || value === null) {
     return false;
@@ -54,6 +57,7 @@ export function create<T>(creator: Constructor<T>, ...args: any[]): T {
  * 引数の最後の要素が値、それ以外がキーの階層である。キーが1つもない場合は何もしない
  * 途中の階層が存在しない、またはオブジェクトでない場合は、新しいオブジェクトで置き換えて先へ進む
  * 設定先がすでに配列の場合は、値を置き換えずに配列へ追加する。値が配列の場合はその要素を追加する
+ * キーの階層に __proto__ / constructor / prototype が含まれる場合は何もしない
  *
  * @example
  *   const obj = {};
@@ -66,6 +70,9 @@ export function create<T>(creator: Constructor<T>, ...args: any[]): T {
  */
 export function appendObjectHierarchy(obj: Record<PropertyKey, any>, ...args: any[]): void {
   if (args.length < 2) {
+    return;
+  }
+  if (args.slice(0, -1).some(a => PROTOTYPE_KEYS.has(a))) {
     return;
   }
   const [key, ...rest] = args;
@@ -110,6 +117,50 @@ export function getValue<T = any>(obj: any, key: string): T | undefined {
     }
   }
   return current;
+}
+
+/**
+ * オブジェクトの階層キーをドット(.)で繋いで指定して値を設定する
+ * 配列の要素は [n] で指定する
+ * 途中の階層が存在しない、またはオブジェクトでない場合は、新しいオブジェクトで置き換えて先へ進む
+ * [n] で指定した階層が配列でない場合は、新しい配列で置き換える
+ * キーの階層に __proto__ / constructor / prototype が含まれる場合は何もしない
+ *
+ * @example
+ *   const obj = {};
+ *   setValue(obj, 'a.b.c', 100);       // { a: { b: { c: 100 } } }
+ *   setValue(obj, 'a.list[0].x', 1);   // { a: { b: { c: 100 }, list: [{ x: 1 }] } }
+ *
+ * @param {object} obj
+ * @param {string} key
+ * @param {any} value
+ */
+export function setValue(obj: Record<PropertyKey, any>, key: string, value: any): void {
+  const path: (string | number)[] = [];
+  for (const segment of key.split('.')) {
+    const matcher = ARRAY_INDEX_KEY.exec(segment);
+    if (matcher) {
+      path.push(matcher[1], Number(matcher[2]));
+    } else {
+      path.push(segment);
+    }
+  }
+  if (path.some(a => PROTOTYPE_KEYS.has(a))) {
+    return;
+  }
+  let current = obj;
+  for (let i = 0; i < path.length - 1; i++) {
+    const child = current[path[i]];
+    if (typeof path[i + 1] === 'number') {
+      if (!Array.isArray(child)) {
+        current[path[i]] = [];
+      }
+    } else if (typeof child !== 'object' || child === null) {
+      current[path[i]] = {};
+    }
+    current = current[path[i]];
+  }
+  current[path[path.length - 1]] = value;
 }
 
 /**

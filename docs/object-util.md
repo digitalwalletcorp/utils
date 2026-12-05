@@ -63,6 +63,21 @@ ObjectUtil.getValue(obj, 'a.x.y');       // undefined
 ObjectUtil.getValue(null, 'a');          // undefined
 ```
 
+**`setValue(obj, key, value)`**
+
+Sets a value at a dot-separated path. Objects and arrays missing on the path are created.
+A value on the path that cannot hold the next key is replaced: a primitive by a new object, and a non-array addressed with `[index]` by a new array.
+
+```ts
+const obj = {};
+
+ObjectUtil.setValue(obj, 'a.b.c', 100);     // obj: { a: { b: { c: 100 } } }
+ObjectUtil.setValue(obj, 'a.list[0].x', 1); // obj: { a: { b: { c: 100 }, list: [{ x: 1 }] } }
+ObjectUtil.setValue(obj, 'a.b', 'text');    // obj: { a: { b: 'text', list: [{ x: 1 }] } }
+
+ObjectUtil.getValue(obj, 'a.list[0].x');    // 1
+```
+
 **`findLeafReferences(obj, key)`**
 
 Enumerates every location that a dot-separated path points to, as `{ parent, key }` pairs. Each pair reads or writes its value through `parent[key]`, so the function is a way to update values in place.

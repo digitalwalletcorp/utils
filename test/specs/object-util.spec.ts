@@ -52,6 +52,16 @@ describe('@/object-util.ts', () => {
       ObjectUtil.appendObjectHierarchy(obj, 'a');
       expect(obj).toEqual({ a: 1 });
     });
+    it('キーに __proto__ / constructor / prototype が含まれる場合は何もしないこと', () => {
+      const obj: any = { a: {} };
+      ObjectUtil.appendObjectHierarchy(obj, '__proto__', 'polluted', 1);
+      ObjectUtil.appendObjectHierarchy(obj, 'constructor', 'prototype', 'polluted', 1);
+      ObjectUtil.appendObjectHierarchy(obj, 'a', '__proto__', 'polluted', 1);
+      ObjectUtil.appendObjectHierarchy(obj, 'a', 'b', 'prototype', 1);
+      expect(({} as any).polluted).toBeUndefined();
+      expect(Object.hasOwn(Object.prototype, 'polluted')).toBe(false);
+      expect(obj).toEqual({ a: {} });
+    });
   });
 
   describe('getValue', () => {
@@ -83,6 +93,89 @@ describe('@/object-util.ts', () => {
       const obj: any = { a: 'a' };
       obj.self = obj;
       expect(ObjectUtil.getValue(obj, 'self.self.a')).toBe('a');
+    });
+  });
+
+  describe('setValue', () => {
+    it('空のオブジェクトに階層を作って値を設定すること', () => {
+      const obj = {};
+      ObjectUtil.setValue(obj, 'a.b.c', 100);
+      expect(obj).toEqual({ a: { b: { c: 100 } } });
+    });
+    it('既存の階層を残して値を設定すること', () => {
+      const obj = { a: { b: { c: 'ccc' }, x: 1 } };
+      ObjectUtil.setValue(obj, 'a.b.d', 'ddd');
+      ObjectUtil.setValue(obj, 'a.b.c', 'new');
+      ObjectUtil.setValue(obj, 'y', 2);
+      expect(obj).toEqual({ a: { b: { c: 'new', d: 'ddd' }, x: 1 }, y: 2 });
+    });
+    it('設定先が配列でも、追加せずに値を置き換えること', () => {
+      const obj = { a: { list: [1, 2] } };
+      ObjectUtil.setValue(obj, 'a.list', [3]);
+      expect(obj).toEqual({ a: { list: [3] } });
+    });
+    it('配列の要素を [n] で設定すること', () => {
+      const obj = { a: { list: [1, 2, 3], items: [{ v: 1 }, { v: 2 }] } };
+      ObjectUtil.setValue(obj, 'a.list[1]', 20);
+      ObjectUtil.setValue(obj, 'a.items[1].v', 200);
+      expect(obj).toEqual({ a: { list: [1, 20, 3], items: [{ v: 1 }, { v: 200 }] } });
+    });
+    it('[n] で指定した階層がない場合は配列を作ること', () => {
+      const obj: any = {};
+      ObjectUtil.setValue(obj, 'a.list[0]', 'x');
+      ObjectUtil.setValue(obj, 'a.items[0].v', 1);
+      expect(obj).toEqual({ a: { list: ['x'], items: [{ v: 1 }] } });
+    });
+    it('[n] が配列の長さを超える場合は、間を空けて設定すること', () => {
+      const obj: any = { list: [1] };
+      ObjectUtil.setValue(obj, 'list[3]', 4);
+      expect(obj.list).toHaveLength(4);
+      expect(obj.list[3]).toBe(4);
+      expect(1 in obj.list).toBe(false);
+    });
+    it('途中の階層がプリミティブ / null の場合は新しいオブジェクトで置き換えること', () => {
+      const obj: any = { a: 1, b: null, c: 'text' };
+      ObjectUtil.setValue(obj, 'a.x', 1);
+      ObjectUtil.setValue(obj, 'b.x', 2);
+      ObjectUtil.setValue(obj, 'c.x.y', 3);
+      expect(obj).toEqual({ a: { x: 1 }, b: { x: 2 }, c: { x: { y: 3 } } });
+    });
+    it('[n] で指定した階層が配列でない場合は新しい配列で置き換えること', () => {
+      const obj: any = { a: { list: { x: 1 } }, b: 'text' };
+      ObjectUtil.setValue(obj, 'a.list[0]', 'x');
+      ObjectUtil.setValue(obj, 'b[1].v', 1);
+      expect(obj.a.list).toEqual(['x']);
+      expect(Array.isArray(obj.b)).toBe(true);
+      expect(obj.b[1]).toEqual({ v: 1 });
+    });
+    it('null / undefined を値として設定できること', () => {
+      const obj: any = { a: { b: 1, c: 2 } };
+      ObjectUtil.setValue(obj, 'a.b', null);
+      ObjectUtil.setValue(obj, 'a.c', undefined);
+      expect(obj.a.b).toBeNull();
+      expect(obj.a.c).toBeUndefined();
+      expect(Object.hasOwn(obj.a, 'c')).toBe(true);
+    });
+    it('設定した値を同じキーの getValue で取得できること', () => {
+      const obj: any = { a: 1, list: { x: 1 } };
+      for (const key of ['x', 'a.b.c', 'list[2]', 'items[1].v', 'p.q[0].r.s[3]']) {
+        const value = { key: key };
+        ObjectUtil.setValue(obj, key, value);
+        expect(ObjectUtil.getValue(obj, key)).toBe(value);
+      }
+    });
+    it('キーに __proto__ / constructor / prototype が含まれる場合は何もしないこと', () => {
+      const obj: any = { a: {} };
+      ObjectUtil.setValue(obj, '__proto__.polluted', 1);
+      ObjectUtil.setValue(obj, 'constructor.prototype.polluted', 1);
+      ObjectUtil.setValue(obj, 'a.__proto__.polluted', 1);
+      ObjectUtil.setValue(obj, 'a.b.prototype', 1);
+      ObjectUtil.setValue(obj, '__proto__[0]', 1);
+      ObjectUtil.setValue(obj, '__proto__', { polluted: 1 });
+      expect(({} as any).polluted).toBeUndefined();
+      expect(Object.hasOwn(Object.prototype, 'polluted')).toBe(false);
+      expect(Object.getPrototypeOf(obj)).toBe(Object.prototype);
+      expect(obj).toEqual({ a: {} });
     });
   });
 
