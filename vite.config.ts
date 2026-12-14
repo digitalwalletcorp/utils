@@ -1,5 +1,5 @@
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import dts from 'vite-plugin-dts';
@@ -9,7 +9,7 @@ const SRC = fileURLToPath(new URL('./src', import.meta.url));
 
 /**
  * src直下の.tsを1つずつエントリにする。
- * サブパス(`@digitalwalletcorp/utils/xxx`)で個別に読み込めるようにするため
+ * サブパスで個別に読み込めるようにするため
  */
 const entries: Record<string, string> = {};
 for (const fileName of readdirSync(SRC).filter((name) => name.endsWith('.ts')).sort()) {
@@ -17,15 +17,26 @@ for (const fileName of readdirSync(SRC).filter((name) => name.endsWith('.ts')).s
 }
 
 /**
- * CJS向けの型定義(.d.cts)を.d.tsから起こす。
- * `type: "module"`のパッケージでは.d.tsがESM扱いになり、CJSのTypeScript利用者(moduleResolution: node16)が
- * requireできない型として弾かれる(TS1479)。.d.cts側では相対importも.cjsへ向ける
+ * .d.cts から参照する相対パスにする。
+ * ディレクトリへの参照は、その中の index を指すようにする。同名のファイルがあれば、TypeScript と同じくファイルを優先する
+ */
+const toCjsSpecifier = (filePath: string, specifier: string): string => {
+  const target = join(dirname(filePath), specifier);
+  if (!existsSync(`${target}.d.ts`) && existsSync(join(target, 'index.d.ts'))) {
+    return `${specifier}/index.cjs`;
+  }
+  return `${specifier}.cjs`;
+};
+
+/**
+ * ESM/CJS両対応にする設定
  */
 const writeCjsDeclarations = () => {
-  for (const fileName of readdirSync('lib').filter((name) => name.endsWith('.d.ts'))) {
-    const source = readFileSync(join('lib', fileName), 'utf8');
-    const output = source.replace(/(['"])(\.\.?\/[^'"]+)\1/g, '$1$2.cjs$1');
-    writeFileSync(join('lib', fileName.replace(/\.d\.ts$/, '.d.cts')), output);
+  for (const fileName of readdirSync('lib', { recursive: true }).filter((name) => String(name).endsWith('.d.ts'))) {
+    const filePath = join('lib', String(fileName));
+    const source = readFileSync(filePath, 'utf8');
+    const output = source.replace(/(['"])(\.\.?\/[^'"]+)\1/g, (_, quote: string, specifier: string) => `${quote}${toCjsSpecifier(filePath, specifier)}${quote}`);
+    writeFileSync(filePath.replace(/\.d\.ts$/, '.d.cts'), output);
   }
 };
 

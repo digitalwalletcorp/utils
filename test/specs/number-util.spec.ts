@@ -1,9 +1,14 @@
 import { describe, it, expect } from 'vitest';
+import { Decimal } from '@/decimal';
 import * as NumberUtil from '@/number-util';
 
 describe('@/number-util.ts', () => {
 
   describe('isLongValue', () => {
+    it('Decimal を受け付けること', () => {
+      expect(NumberUtil.isLongValue(new Decimal('9223372036854775807'))).toBe(true);
+      expect(NumberUtil.isLongValue(new Decimal('9223372036854775808'))).toBe(false);
+    });
     it('MIN_01', () => {
       const result = NumberUtil.isLongValue('-9223372036854775808');
       expect(result).toBe(true);
@@ -36,6 +41,12 @@ describe('@/number-util.ts', () => {
       const result = NumberUtil.isLongValue('abc');
       expect(result).toBe(false);
     });
+    it('空白のみ', () => {
+      expect(NumberUtil.isLongValue(' ')).toBe(false);
+    });
+    it('前後の空白を許容すること', () => {
+      expect(NumberUtil.isLongValue(' 1 ')).toBe(true);
+    });
     it('最小値指定_01', () => {
       const result = NumberUtil.isLongValue('0', {
         minValue: 0
@@ -65,6 +76,11 @@ describe('@/number-util.ts', () => {
   });
 
   describe('formatComma', () => {
+    it('Decimal を受け付けること', () => {
+      expect(NumberUtil.formatComma(new Decimal('-1234.5'))).toBe('-1,234.5');
+      expect(NumberUtil.formatComma(new Decimal('12345.678'), 2)).toBe('12,345.68');
+      expect(NumberUtil.formatComma(new Decimal('1e25'))).toBe('10,000,000,000,000,000,000,000,000');
+    });
     it('カンマなし', () => {
       const result = NumberUtil.formatComma(100);
       expect(result).toBe('100');
@@ -135,9 +151,14 @@ describe('@/number-util.ts', () => {
       const result = NumberUtil.formatComma('0x10');
       expect(result).toBe('0x10');
     });
-    it('丸めた結果がゼロになる負数', () => {
-      const result = NumberUtil.formatComma('-0.001', 2);
-      expect(result).toBe('0.00');
+    it('丸めた結果がゼロになる負数はJSのtoFixedと同じく符号を残すこと', () => {
+      expect(NumberUtil.formatComma('-0.001', 2)).toBe('-0.00');
+      expect(NumberUtil.formatComma(-0.4, 0)).toBe('-0');
+    });
+    it('ゼロは符号を付けないこと', () => {
+      expect(NumberUtil.formatComma(-0)).toBe('0');
+      expect(NumberUtil.formatComma('-0', 2)).toBe('0.00');
+      expect(NumberUtil.formatComma('+0')).toBe('0');
     });
     it('+記号付き小数', () => {
       const result = NumberUtil.formatComma('+1234.5');
@@ -181,9 +202,23 @@ describe('@/number-util.ts', () => {
       const result = NumberUtil.formatCompact(10000000000, 'en');
       expect(result).toBe('10B');
     });
+    it('-0は符号を付けないこと', () => {
+      expect(NumberUtil.formatCompact(-0, 'ja')).toBe('0');
+      expect(NumberUtil.formatCompact(-0, 'en')).toBe('0');
+    });
+    it('ゼロでない負数は符号を残すこと', () => {
+      expect(NumberUtil.formatCompact(-0.4, 'en')).toBe('-0.4');
+      expect(NumberUtil.formatCompact(-1200, 'en')).toBe('-1.2K');
+    });
   });
 
   describe('calc', () => {
+    it('初期値・演算値に Decimal を受け付けること', () => {
+      const result = NumberUtil.calc(new Decimal('1.1'), [
+        { operator: 'add', value: new Decimal('2.2') }
+      ]);
+      expect(result).toBe(3.3);
+    });
     it('calc.001', () => {
       const result = NumberUtil.calc(
         '123',
@@ -224,6 +259,10 @@ describe('@/number-util.ts', () => {
   });
 
   describe('add', () => {
+    it('Decimal', () => {
+      const result = NumberUtil.add(new Decimal('0.1'), new Decimal('0.2'));
+      expect(result).toBe(0.3);
+    });
     it('string', () => {
       const result = NumberUtil.add('123', '123');
       expect(result).toBe(246);
@@ -326,7 +365,78 @@ describe('@/number-util.ts', () => {
     });
   });
 
+  describe('compareTo', () => {
+    it('Decimal を受け付けること', () => {
+      expect(NumberUtil.compareTo(new Decimal('1'), new Decimal('2'))).toBe(-1);
+      expect(NumberUtil.compareTo(new Decimal('2'), 2)).toBe(0);
+    });
+    it('小さい場合は-1、等しい場合は0、大きい場合は1を返すこと', () => {
+      expect(NumberUtil.compareTo(1, 2)).toBe(-1);
+      expect(NumberUtil.compareTo(2, 2)).toBe(0);
+      expect(NumberUtil.compareTo(3, 2)).toBe(1);
+    });
+    it('文字列・数値・bigintを混在して比較できること', () => {
+      expect(NumberUtil.compareTo('1.10', 1.1)).toBe(0);
+      expect(NumberUtil.compareTo(9007199254740993n, '9007199254740992')).toBe(1);
+      expect(NumberUtil.compareTo('0.1', 0.2)).toBe(-1);
+    });
+    it('浮動小数の誤差に影響されないこと', () => {
+      expect(NumberUtil.compareTo(NumberUtil.add(0.1, 0.2), 0.3)).toBe(0);
+      expect(NumberUtil.compareTo('0.30000000000000004', 0.3)).toBe(1);
+    });
+    it('null/undefined/空文字/NaNは0とみなすこと', () => {
+      expect(NumberUtil.compareTo(null, 0)).toBe(0);
+      expect(NumberUtil.compareTo(undefined, 1)).toBe(-1);
+      expect(NumberUtil.compareTo('', -1)).toBe(1);
+      expect(NumberUtil.compareTo(Number.NaN, '')).toBe(0);
+    });
+    it('数値として解釈できない値はTypeErrorになること', () => {
+      expect(() => NumberUtil.compareTo('abc', 1)).toThrow(TypeError);
+      expect(() => NumberUtil.compareTo(1, Number.POSITIVE_INFINITY)).toThrow(TypeError);
+    });
+    it('sortの比較関数として使えること', () => {
+      const sorted = ['10', 2, '1.5', null, 0.25].sort(NumberUtil.compareTo);
+      expect(sorted).toEqual([null, 0.25, '1.5', 2, '10']);
+    });
+  });
+
+  describe('eq/lt/lte/gt/gte', () => {
+    it('eq', () => {
+      expect(NumberUtil.eq(1, '1.0')).toBe(true);
+      expect(NumberUtil.eq(1, 2)).toBe(false);
+      expect(NumberUtil.eq(null, 0)).toBe(true);
+    });
+    it('lt', () => {
+      expect(NumberUtil.lt(1, 2)).toBe(true);
+      expect(NumberUtil.lt(2, 2)).toBe(false);
+      expect(NumberUtil.lt(3, 2)).toBe(false);
+    });
+    it('lte', () => {
+      expect(NumberUtil.lte(1, 2)).toBe(true);
+      expect(NumberUtil.lte(2, 2)).toBe(true);
+      expect(NumberUtil.lte(3, 2)).toBe(false);
+    });
+    it('gt', () => {
+      expect(NumberUtil.gt(1, 2)).toBe(false);
+      expect(NumberUtil.gt(2, 2)).toBe(false);
+      expect(NumberUtil.gt(3, 2)).toBe(true);
+    });
+    it('gte', () => {
+      expect(NumberUtil.gte(1, 2)).toBe(false);
+      expect(NumberUtil.gte(2, 2)).toBe(true);
+      expect(NumberUtil.gte(3, 2)).toBe(true);
+    });
+    it('数値として解釈できない値はTypeErrorになること', () => {
+      expect(() => NumberUtil.eq('abc', 1)).toThrow(TypeError);
+      expect(() => NumberUtil.gte(1, 'abc')).toThrow(TypeError);
+    });
+  });
+
   describe('round', () => {
+    it('Decimal を受け付けること', () => {
+      expect(NumberUtil.round(new Decimal('1.55'), 1)).toBe(1.6);
+      expect(NumberUtil.round(new Decimal('2.5'), 0, NumberUtil.ROUNDING_MODE.roundHalfEven)).toBe(2);
+    });
     it('ゼロ', () => {
       const result = NumberUtil.round(0, 2, 1);
       expect(result).toBe(0);
@@ -398,7 +508,67 @@ describe('@/number-util.ts', () => {
     });
   });
 
+  describe('toNumber', () => {
+    it('null・undefined・空白のみの文字列は null を返すこと', () => {
+      expect(NumberUtil.toNumber(null)).toBeNull();
+      expect(NumberUtil.toNumber(undefined)).toBeNull();
+      expect(NumberUtil.toNumber('')).toBeNull();
+      expect(NumberUtil.toNumber('  ')).toBeNull();
+    });
+    it('数値はそのまま返すこと', () => {
+      expect(NumberUtil.toNumber(12)).toBe(12);
+      expect(NumberUtil.toNumber(0)).toBe(0);
+      expect(NumberUtil.toNumber(-1.5)).toBe(-1.5);
+      expect(NumberUtil.toNumber(NaN)).toBeNaN();
+      expect(NumberUtil.toNumber(Infinity)).toBe(Infinity);
+    });
+    it('bigint は number に変換すること', () => {
+      expect(NumberUtil.toNumber(12n)).toBe(12);
+    });
+    it('Decimal は number に変換すること', () => {
+      expect(NumberUtil.toNumber(new Decimal('1.5'))).toBe(1.5);
+      expect(NumberUtil.toNumber(new Decimal('-1e3'))).toBe(-1000);
+    });
+    it('文字列はカンマと前後の空白を除いて変換すること', () => {
+      expect(NumberUtil.toNumber('12')).toBe(12);
+      expect(NumberUtil.toNumber(' 12 ')).toBe(12);
+      expect(NumberUtil.toNumber('1,234.5')).toBe(1234.5);
+      expect(NumberUtil.toNumber('-1e3')).toBe(-1000);
+      expect(NumberUtil.toNumber('0')).toBe(0);
+    });
+    it('数値として解釈できない文字列は NaN を返すこと', () => {
+      expect(NumberUtil.toNumber('abc')).toBeNaN();
+      expect(NumberUtil.toNumber('12abc')).toBeNaN();
+    });
+    it('empty で未指定のときの戻り値を切り替えられること', () => {
+      for (const value of [null, undefined, '', ' ']) {
+        expect(NumberUtil.toNumber(value, { empty: 'null' })).toBeNull();
+        expect(NumberUtil.toNumber(value, { empty: 'undefined' })).toBeUndefined();
+        expect(NumberUtil.toNumber(value, { empty: 'zero' })).toBe(0);
+      }
+      expect(NumberUtil.toNumber('1,234', { empty: 'zero' })).toBe(1234);
+    });
+    it('nan で数値として解釈できないときの戻り値を切り替えられること', () => {
+      for (const value of ['abc', '12abc', NaN]) {
+        expect(NumberUtil.toNumber(value, { nan: 'NaN' })).toBeNaN();
+        expect(NumberUtil.toNumber(value, { nan: 'null' })).toBeNull();
+        expect(NumberUtil.toNumber(value, { nan: 'undefined' })).toBeUndefined();
+      }
+      expect(NumberUtil.toNumber('1,234', { nan: 'undefined' })).toBe(1234);
+      expect(NumberUtil.toNumber(Infinity, { nan: 'null' })).toBe(Infinity);
+    });
+    it('empty と nan を組み合わせられること', () => {
+      expect(NumberUtil.toNumber('', { empty: 'zero', nan: 'null' })).toBe(0);
+      expect(NumberUtil.toNumber('abc', { empty: 'zero', nan: 'null' })).toBeNull();
+      expect(NumberUtil.toNumber(null, { empty: 'undefined', nan: 'undefined' })).toBeUndefined();
+    });
+  });
+
   describe('toString', () => {
+    it('Decimal を受け付けること', () => {
+      expect(NumberUtil.toString(new Decimal('1e-10'))).toBe('0.0000000001');
+      expect(NumberUtil.toString(new Decimal('1.555'), { scale: 2 })).toBe('1.56');
+    });
     it('scale指定なし', () => {
       expect(NumberUtil.toString(1.5)).toBe('1.5');
       expect(NumberUtil.toString('1.50')).toBe('1.5');
@@ -429,6 +599,20 @@ describe('@/number-util.ts', () => {
     it('NaN', () => {
       const result = NumberUtil.toString(Number.NaN, { scale: 2, roundingMode: 1 });
       expect(result).toBe('NaN');
+    });
+    it('丸めた結果が0になる場合はJSのtoFixedと同じく符号を残すこと', () => {
+      expect(NumberUtil.toString('-0.001', { scale: 2 })).toBe('-0.00');
+    });
+    it('-0は符号を付けないこと', () => {
+      expect(NumberUtil.toString(-0)).toBe('0');
+      expect(NumberUtil.toString(-0, { scale: 2 })).toBe('0.00');
+      expect(NumberUtil.toString('-0', { scale: 2 })).toBe('0.00');
+    });
+    it('前後の空白を許容すること', () => {
+      expect(NumberUtil.toString(' 1.5 ')).toBe('1.5');
+    });
+    it('空白のみの文字列はそのまま返すこと', () => {
+      expect(NumberUtil.toString(' ')).toBe(' ');
     });
     it('切り捨て_01', () => {
       const result = NumberUtil.toString(0.4456535, { scale: 4, roundingMode: 0 });
@@ -464,63 +648,6 @@ describe('@/number-util.ts', () => {
     });
   });
 
-  describe('bitArray', () => {
-    it('candidatesなし_01', () => {
-      const result = NumberUtil.bitArray(7);
-      expect(result).toEqual([1, 2, 4]);
-    });
-    it('candidatesなし_02', () => {
-      const result = NumberUtil.bitArray(86);
-      expect(result).toEqual([2, 4, 16, 64]);
-    });
-    it('candidatesなし_03', () => {
-      const result = NumberUtil.bitArray(100);
-      expect(result).toEqual([4, 32, 64]);
-    });
-    it('candidatesあり_01', () => {
-      const result = NumberUtil.bitArray(7, [1, 4, 8]);
-      expect(result).toEqual([1, 4]);
-    });
-    it('candidatesあり_02', () => {
-      const result = NumberUtil.bitArray(86, [2, 4, 80]);
-      expect(result).toEqual([2, 4, 80]);
-    });
-    it('candidatesあり_03', () => {
-      const result = NumberUtil.bitArray(100, [1, 2, 4, 8, 16, 64]);
-      expect(result).toEqual([4, 64]);
-    });
-    it('candidates(string)あり_04', () => {
-      const candidates = ['4', '8', '1', '2', '16', '64'];
-      const result = NumberUtil.bitArray(100, candidates);
-      expect(result).toEqual([4, 64]);
-      // candidatesの配列に変更が加えられていないこと
-      expect(candidates).toEqual(['4', '8', '1', '2', '16', '64']);
-    });
-    it('2^32以上', () => {
-      expect(NumberUtil.bitArray(2 ** 32)).toEqual([2 ** 32]);
-      expect(NumberUtil.bitArray(2 ** 32 + 5)).toEqual([1, 4, 2 ** 32]);
-      expect(NumberUtil.bitArray(2 ** 40 + 2, [2, 2 ** 40])).toEqual([2, 2 ** 40]);
-    });
-    it('小数は切り捨て', () => {
-      expect(NumberUtil.bitArray(0.5)).toEqual([]);
-      expect(NumberUtil.bitArray(7.9)).toEqual([1, 2, 4]);
-    });
-    it('0以下・NaN・Infinity', () => {
-      expect(NumberUtil.bitArray(0)).toEqual([]);
-      expect(NumberUtil.bitArray(-7)).toEqual([]);
-      expect(NumberUtil.bitArray(Number.NaN)).toEqual([]);
-      expect(NumberUtil.bitArray(Infinity)).toEqual([]);
-    });
-    it('候補値のビットが一部しか立っていない場合は該当しない', () => {
-      expect(NumberUtil.bitArray(16, [80])).toEqual([]);
-      expect(NumberUtil.bitArray(86, [16, 80])).toEqual([80]);
-    });
-    it('整数でない候補値は無視する', () => {
-      const result = NumberUtil.bitArray(7, ['abc', 1.5, 4]);
-      expect(result).toEqual([4]);
-    });
-  });
-
   describe('formatBytes', () => {
 
     let formatBytes = NumberUtil.formatBytes;
@@ -547,6 +674,10 @@ describe('@/number-util.ts', () => {
       it('bigint 型を受け入れられること', () => {
         expect(formatBytes(1024n)).toEqual(['1', 'KB']);
         expect(formatBytes(1073741824000000000000n)).toEqual(['976562500', 'TB']);
+      });
+
+      it('Decimal を受け入れられること', () => {
+        expect(formatBytes(new Decimal('2048'))).toEqual(['2', 'KB']);
       });
 
       it('文字列（数値表現）を受け入れられること', () => {
@@ -610,6 +741,10 @@ describe('@/number-util.ts', () => {
 
       it('NaN の場合は ["NaN", ""] を返すこと', () => {
         expect(formatBytes(NaN)).toEqual(['NaN', '']);
+      });
+
+      it('前後の空白を許容すること', () => {
+        expect(formatBytes(' 1536 ')).toEqual(['1.5', 'KB']);
       });
 
       it('数値化できない文字列の場合は元の文字列と空単位を返すこと', () => {

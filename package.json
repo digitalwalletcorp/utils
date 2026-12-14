@@ -1,6 +1,6 @@
 {
   "name": "@digitalwalletcorp/utils",
-  "version": "0.2.0",
+  "version": "1.1.0",
   "description": "A javascript utility.",
   "type": "module",
   "main": "lib/index.cjs",
@@ -30,8 +30,11 @@
   },
   "scripts": {
     "build": "vite build",
+    "yarn:dedupe": "npx yarn-deduplicate --strategy highest yarn.lock",
     "install:dev": "rm -rf lib dest && find node_modules -mindepth 1 -delete && yarn install",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "tsc": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint .",
+    "lint:fix": "eslint --fix .",
     "version:patch": "npm version patch",
     "version:minor": "npm version minor",
     "version:major": "npm version major",
@@ -41,12 +44,9 @@
     "test:unit": "vitest run --coverage"
   },
   "keywords": [
-    "utility",
-    "utils",
-    "number",
-    "decimal"
+    "utils"
   ],
-  "author": "satoshi kotaki",
+  "author": "Digital Wallet Corporation",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -56,20 +56,37 @@
   "bugs": {
     "url": "https://github.com/digitalwalletcorp/utils/issues"
   },
+  "engines": {
+    "node": ">=21"
+  },
   "files": [
     "lib/**/*",
     "src/**/*"
   ],
   "dependencies": {
-    "big.js": "7.0.1"
+    "big.js": "7.0.1",
+    "crypto-js": "4.2.0",
+    "luxon": "3.7.2"
   },
   "devDependencies": {
+    "@stylistic/eslint-plugin": "5.10.0",
     "@types/big.js": "6.2.2",
+    "@types/crypto-js": "4.2.2",
+    "@types/luxon": "3.7.1",
     "@types/node": "24.13.6",
     "@vitest/coverage-v8": "3.2.4",
+    "eslint": "10.11.0",
+    "globals": "17.13.0",
     "typescript": "6.0.3",
+    "typescript-eslint": "8.71.0",
     "vite": "7.3.6",
     "vite-plugin-dts": "5.1.0",
     "vitest": "3.2.4"
+  },
+  "resolutions": {
+    "eslint": "10.11.0",
+    "typescript-eslint": "8.71.0",
+    "@stylistic/eslint-plugin": "5.10.0",
+    "globals": "17.13.0"
   }
 }
