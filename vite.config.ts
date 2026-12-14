@@ -1,5 +1,5 @@
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import dts from 'vite-plugin-dts';
@@ -17,13 +17,26 @@ for (const fileName of readdirSync(SRC).filter((name) => name.endsWith('.ts')).s
 }
 
 /**
+ * .d.cts から参照する相対パスにする。
+ * ディレクトリへの参照は、その中の index を指すようにする。同名のファイルがあれば、TypeScript と同じくファイルを優先する
+ */
+const toCjsSpecifier = (filePath: string, specifier: string): string => {
+  const target = join(dirname(filePath), specifier);
+  if (!existsSync(`${target}.d.ts`) && existsSync(join(target, 'index.d.ts'))) {
+    return `${specifier}/index.cjs`;
+  }
+  return `${specifier}.cjs`;
+};
+
+/**
  * ESM/CJS両対応にする設定
  */
 const writeCjsDeclarations = () => {
-  for (const fileName of readdirSync('lib').filter((name) => name.endsWith('.d.ts'))) {
-    const source = readFileSync(join('lib', fileName), 'utf8');
-    const output = source.replace(/(['"])(\.\.?\/[^'"]+)\1/g, '$1$2.cjs$1');
-    writeFileSync(join('lib', fileName.replace(/\.d\.ts$/, '.d.cts')), output);
+  for (const fileName of readdirSync('lib', { recursive: true }).filter((name) => String(name).endsWith('.d.ts'))) {
+    const filePath = join('lib', String(fileName));
+    const source = readFileSync(filePath, 'utf8');
+    const output = source.replace(/(['"])(\.\.?\/[^'"]+)\1/g, (_, quote: string, specifier: string) => `${quote}${toCjsSpecifier(filePath, specifier)}${quote}`);
+    writeFileSync(filePath.replace(/\.d\.ts$/, '.d.cts'), output);
   }
 };
 
